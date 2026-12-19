@@ -571,6 +571,60 @@ void main() {
     expect(await settings.loadWasteOnLeft(), isFalse);
   });
 
+  testWidgets('Suit order shows ♠ ♥ ♣ ♦ on empty Foundations', (tester) async {
+    await _pumpApp(tester, settings: MemorySettingsStore(suitOrder: true));
+    await tester.tap(find.text('New Game'));
+    await tester.pump();
+    Finder foundation(int i) => find.byWidgetPredicate(
+      (w) => w is InteractivePile && w.pile == PileRef.foundation(i),
+    );
+    expect(
+      find.descendant(of: foundation(0), matching: find.text('♠')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: foundation(1), matching: find.text('♥')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: foundation(2), matching: find.text('♣')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: foundation(3), matching: find.text('♦')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('Suit order off leaves empty Foundations unlabeled', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+    await tester.tap(find.text('New Game'));
+    await tester.pump();
+    Finder foundation(int i) => find.byWidgetPredicate(
+      (w) => w is InteractivePile && w.pile == PileRef.foundation(i),
+    );
+    for (var i = 0; i < 4; i++) {
+      expect(
+        find.descendant(of: foundation(i), matching: find.text('♠')),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: foundation(i), matching: find.text('♥')),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: foundation(i), matching: find.text('♣')),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: foundation(i), matching: find.text('♦')),
+        findsNothing,
+      );
+    }
+  });
+
   testWidgets('Suit order Resume puts Foundations in ♠ ♥ ♣ ♦ order', (
     tester,
   ) async {

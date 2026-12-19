@@ -532,7 +532,9 @@ class _TopRow extends StatelessWidget {
           pile: PileRef.foundation(i),
           cards: state.foundations[i],
           size: card,
-          emptyLabel: '',
+          emptyLabel: state.suitOrderedFoundations
+              ? (suitGlyph[orderedFoundationSuits[i]] ?? '')
+              : '',
           selectedIds: selected,
           hiddenIds: hiddenIds,
           hits: hits,
