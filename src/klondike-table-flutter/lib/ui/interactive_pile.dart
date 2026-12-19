@@ -238,6 +238,7 @@ class _InteractivePileState extends State<InteractivePile> {
       }
       return;
     }
+    if (!g.canDrag) return;
     _fireTapOrDouble(g.cardIndex);
   }
 
