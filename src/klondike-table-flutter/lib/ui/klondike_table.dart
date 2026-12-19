@@ -169,7 +169,9 @@ class KlondikeTableState extends State<KlondikeTable>
   Offset _pileOrigin(PileRef pile, int cardIndex, BoardMetrics metrics) {
     final base = _hits.origin(pile) ?? Offset.zero;
     if (pile.area == PileArea.tableau) {
-      return base + Offset(0, cardIndex * metrics.fan);
+      final box = _hits.size(pile);
+      final dx = box == null ? 0.0 : (box.width - metrics.cardW) / 2;
+      return base + Offset(dx, cardIndex * metrics.fan);
     }
     if (pile.area == PileArea.waste && _state.drawType == DrawType.drawThree) {
       final n = _state.waste.length < 3 ? _state.waste.length : 3;
@@ -247,29 +249,34 @@ class KlondikeTableState extends State<KlondikeTable>
                       SizedBox(height: metrics.landscape ? 12 : 16),
                       Expanded(
                         child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            for (var i = 0; i < 7; i++) ...[
-                              if (i > 0) SizedBox(width: metrics.gap),
-                              InteractivePile(
-                                pile: PileRef.tableau(i),
-                                cards: _state.tableau[i],
-                                size: card,
-                                fanOffset: metrics.fan,
-                                emptyLabel: ' ',
-                                selectedIds: selected,
-                                hiddenIds: hidden,
-                                hits: _hits,
-                                drag: _drag,
-                                onTap: (pile, idx) =>
-                                    _dispatch(TapAction(pile, idx)),
-                                onAutoMove: (pile, idx) =>
-                                    _dispatch(AutoMoveAction(pile, idx)),
-                                onDrop: (onto, from, idx) => _dispatch(
-                                  DropAction(onto, from: from, cardIndex: idx),
+                            for (var i = 0; i < 7; i++)
+                              Expanded(
+                                child: InteractivePile(
+                                  pile: PileRef.tableau(i),
+                                  cards: _state.tableau[i],
+                                  size: card,
+                                  fanOffset: metrics.fan,
+                                  emptyLabel: ' ',
+                                  selectedIds: selected,
+                                  hiddenIds: hidden,
+                                  hits: _hits,
+                                  drag: _drag,
+                                  expandHitBox: true,
+                                  onTap: (pile, idx) =>
+                                      _dispatch(TapAction(pile, idx)),
+                                  onAutoMove: (pile, idx) =>
+                                      _dispatch(AutoMoveAction(pile, idx)),
+                                  onDrop: (onto, from, idx) => _dispatch(
+                                    DropAction(
+                                      onto,
+                                      from: from,
+                                      cardIndex: idx,
+                                    ),
+                                  ),
                                 ),
                               ),
-                            ],
                           ],
                         ),
                       ),
