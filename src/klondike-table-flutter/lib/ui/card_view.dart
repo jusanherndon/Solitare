@@ -75,6 +75,14 @@ class CardView extends StatelessWidget {
       math.max(11.0, (width * 0.17).roundToDouble()),
     );
     final radius = math.max(6.0, (width * 0.1).roundToDouble());
+    final suitHome =
+        emptyLabel == '♠' ||
+        emptyLabel == '♥' ||
+        emptyLabel == '♣' ||
+        emptyLabel == '♦';
+    final emptySize = suitHome
+        ? math.min(innerH, math.max(18.0, (width * 0.42).roundToDouble()))
+        : empty;
 
     if (card == null) {
       return CustomPaint(
@@ -88,7 +96,7 @@ class CardView extends StatelessWidget {
                   child: _faceText(
                     emptyLabel!,
                     color: const Color(0x73FFFFFF),
-                    fontSize: empty,
+                    fontSize: suitHome ? _suitSize(emptySize) : emptySize,
                     weight: FontWeight.w600,
                   ),
                 ),
