@@ -42,7 +42,11 @@ List<PlayingCard> shuffle(List<PlayingCard> deck, int seed) {
 }
 
 /// Standard Klondike deal: Tableau piles 1–7, tops face-up; rest face-down Stock.
-GameState dealGame({int? seed, DrawType drawType = DrawType.drawOne}) {
+GameState dealGame({
+  int? seed,
+  DrawType drawType = DrawType.drawOne,
+  bool suitOrderedFoundations = false,
+}) {
   final used = seed ?? DateTime.now().millisecondsSinceEpoch;
   final deck = shuffle(buildDeck(), used);
   var i = 0;
@@ -62,6 +66,7 @@ GameState dealGame({int? seed, DrawType drawType = DrawType.drawOne}) {
     tableau: tableau,
     drawType: drawType,
     seed: used,
+    suitOrderedFoundations: suitOrderedFoundations,
   );
   return dealt.copyWith(seenFaceUp: {faceUpTableKey(dealt)});
 }

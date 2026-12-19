@@ -34,6 +34,7 @@ Map<String, Object?> _stateJson(GameState s) => {
   'seenFaceUp': s.seenFaceUp.toList(),
   'hintLoopStops': [for (final stop in s.hintLoopStops) _loopStopJson(stop)],
   'seed': s.seed,
+  'suitOrderedFoundations': s.suitOrderedFoundations,
 };
 
 Map<String, Object?> _loopStopJson(HintLoopStop stop) => {
@@ -95,6 +96,7 @@ GameState _state(Map<String, dynamic> j) => GameState(
       _loopStop(s as Map<String, dynamic>),
   ],
   seed: j['seed'] as int?,
+  suitOrderedFoundations: j['suitOrderedFoundations'] == true,
 );
 
 String encodeMeta(GameMeta meta) => jsonEncode({

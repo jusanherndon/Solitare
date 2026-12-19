@@ -12,6 +12,8 @@ abstract class SettingsStore {
   Future<void> saveLeftHanded(bool leftHanded);
   Future<bool> loadWasteOnLeft();
   Future<void> saveWasteOnLeft(bool wasteOnLeft);
+  Future<bool> loadSuitOrder();
+  Future<void> saveSuitOrder(bool suitOrder);
   Future<bool> loadDebug();
   Future<void> saveDebug(bool debug);
 }
@@ -22,17 +24,20 @@ class MemorySettingsStore implements SettingsStore {
     bool fastFinish = false,
     bool leftHanded = false,
     bool wasteOnLeft = false,
+    bool suitOrder = false,
     bool debug = false,
   }) : _drawThree = drawThree,
        _fastFinish = fastFinish,
        _leftHanded = leftHanded,
        _wasteOnLeft = wasteOnLeft,
+       _suitOrder = suitOrder,
        _debug = debug;
 
   bool _drawThree;
   bool _fastFinish;
   bool _leftHanded;
   bool _wasteOnLeft;
+  bool _suitOrder;
   bool _debug;
 
   @override
@@ -63,6 +68,12 @@ class MemorySettingsStore implements SettingsStore {
       _wasteOnLeft = wasteOnLeft;
 
   @override
+  Future<bool> loadSuitOrder() async => _suitOrder;
+
+  @override
+  Future<void> saveSuitOrder(bool suitOrder) async => _suitOrder = suitOrder;
+
+  @override
   Future<bool> loadDebug() async => _debug;
 
   @override
@@ -90,6 +101,7 @@ class FileSettingsStore implements SettingsStore {
       'fastFinish': false,
       'leftHanded': false,
       'wasteOnLeft': false,
+      'suitOrder': false,
       'debug': false,
     };
     final file = await _file();
@@ -111,6 +123,7 @@ class FileSettingsStore implements SettingsStore {
         'fastFinish': values['fastFinish'] ?? false,
         'leftHanded': values['leftHanded'] ?? false,
         'wasteOnLeft': values['wasteOnLeft'] ?? false,
+        'suitOrder': values['suitOrder'] ?? false,
         'debug': values['debug'] ?? false,
       }),
     );
@@ -153,6 +166,16 @@ class FileSettingsStore implements SettingsStore {
   Future<void> saveWasteOnLeft(bool wasteOnLeft) async {
     final values = await _load();
     values['wasteOnLeft'] = wasteOnLeft;
+    await _save(values);
+  }
+
+  @override
+  Future<bool> loadSuitOrder() async => (await _load())['suitOrder']!;
+
+  @override
+  Future<void> saveSuitOrder(bool suitOrder) async {
+    final values = await _load();
+    values['suitOrder'] = suitOrder;
     await _save(values);
   }
 

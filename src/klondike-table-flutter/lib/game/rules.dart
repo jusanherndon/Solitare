@@ -3,6 +3,9 @@ library;
 
 const suits = ['spades', 'hearts', 'diamonds', 'clubs'];
 
+/// Foundation slots left to right when Suit order is on.
+const orderedFoundationSuits = ['spades', 'hearts', 'clubs', 'diamonds'];
+
 const rankLabel = {
   1: 'A',
   2: '2',
@@ -114,6 +117,7 @@ class GameState {
     this.seenFaceUp = const {},
     this.hintLoopStops = const [],
     this.seed,
+    this.suitOrderedFoundations = false,
   });
 
   final List<PlayingCard> stock;
@@ -126,6 +130,7 @@ class GameState {
   final Set<String> seenFaceUp;
   final List<HintLoopStop> hintLoopStops;
   final int? seed;
+  final bool suitOrderedFoundations;
 
   GameState copyWith({
     List<PlayingCard>? stock,
@@ -138,6 +143,7 @@ class GameState {
     Set<String>? seenFaceUp,
     List<HintLoopStop>? hintLoopStops,
     Object? seed = _absent,
+    bool? suitOrderedFoundations,
   }) {
     return GameState(
       stock: stock ?? this.stock,
@@ -152,6 +158,8 @@ class GameState {
       seenFaceUp: seenFaceUp ?? this.seenFaceUp,
       hintLoopStops: hintLoopStops ?? this.hintLoopStops,
       seed: identical(seed, _absent) ? this.seed : seed as int?,
+      suitOrderedFoundations:
+          suitOrderedFoundations ?? this.suitOrderedFoundations,
     );
   }
 }
@@ -164,11 +172,28 @@ bool canStackOnTableau(PlayingCard moving, PlayingCard? target) {
       moving.rank == target.rank - 1;
 }
 
-bool canStackOnFoundation(PlayingCard moving, List<PlayingCard> pile) {
-  if (pile.isEmpty) return moving.rank == 1;
+String? requiredFoundationSuit(GameState state, int index) =>
+    state.suitOrderedFoundations ? orderedFoundationSuits[index] : null;
+
+bool canStackOnFoundation(
+  PlayingCard moving,
+  List<PlayingCard> pile, {
+  String? suit,
+}) {
+  if (pile.isEmpty) {
+    if (moving.rank != 1) return false;
+    return suit == null || moving.suit == suit;
+  }
   final top = pile.last;
   return moving.suit == top.suit && moving.rank == top.rank + 1;
 }
+
+bool canStackOnFoundationSlot(GameState state, int index, PlayingCard moving) =>
+    canStackOnFoundation(
+      moving,
+      state.foundations[index],
+      suit: requiredFoundationSuit(state, index),
+    );
 
 List<PlayingCard> getPile(GameState state, PileRef pile) {
   switch (pile.area) {
@@ -204,7 +229,7 @@ bool canMoveOnto(List<PlayingCard> moving, PileRef onto, GameState state) {
   switch (onto.area) {
     case PileArea.foundation:
       if (moving.length != 1) return false;
-      return canStackOnFoundation(head, state.foundations[onto.index]);
+      return canStackOnFoundationSlot(state, onto.index, head);
     case PileArea.tableau:
       final pile = state.tableau[onto.index];
       final target = pile.isEmpty ? null : pile.last;
@@ -261,3 +286,71 @@ String faceUpTableKey(GameState state) => [
       [for (final c in p.where((c) => c.faceUp)) _cardKey(c)],
   ],
 ].toString();
+
+PileRef _remapFoundation(PileRef pile, List<int> oldToNew) {
+  if (pile.area != PileArea.foundation) return pile;
+  return PileRef.foundation(oldToNew[pile.index]);
+}
+
+/// Put each Foundation on its Suit-order slot, or leave piles in place when off.
+GameState withSuitOrderedFoundations(GameState state, bool ordered) {
+  if (!ordered) {
+    return state.suitOrderedFoundations
+        ? state.copyWith(suitOrderedFoundations: false)
+        : state;
+  }
+  final old = state.foundations;
+  final used = <int>{};
+  final next = <List<PlayingCard>>[];
+  final oldToNew = List<int>.filled(4, 0);
+  for (var slot = 0; slot < 4; slot++) {
+    final suit = orderedFoundationSuits[slot];
+    var found = -1;
+    for (var i = 0; i < 4; i++) {
+      if (used.contains(i)) continue;
+      if (old[i].isNotEmpty && old[i].first.suit == suit) {
+        found = i;
+        break;
+      }
+    }
+    if (found < 0) {
+      for (var i = 0; i < 4; i++) {
+        if (used.contains(i)) continue;
+        if (old[i].isEmpty) {
+          found = i;
+          break;
+        }
+      }
+    }
+    if (found < 0) {
+      for (var i = 0; i < 4; i++) {
+        if (!used.contains(i)) {
+          found = i;
+          break;
+        }
+      }
+    }
+    used.add(found);
+    oldToNew[found] = slot;
+    next.add(old[found]);
+  }
+  final selection = state.selection;
+  return state.copyWith(
+    foundations: next,
+    suitOrderedFoundations: true,
+    selection: selection == null
+        ? null
+        : Selection(
+            from: _remapFoundation(selection.from, oldToNew),
+            cardIndex: selection.cardIndex,
+          ),
+    hintLoopStops: [
+      for (final stop in state.hintLoopStops)
+        HintLoopStop(
+          cardId: stop.cardId,
+          from: _remapFoundation(stop.from, oldToNew),
+          onto: _remapFoundation(stop.onto, oldToNew),
+        ),
+    ],
+  );
+}

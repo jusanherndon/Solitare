@@ -75,11 +75,26 @@ String boardKey(GameState state) {
   ].toString();
 }
 
-GameMeta initMeta({int seed = 42, DrawType drawType = DrawType.drawOne}) =>
-    GameMeta(
-      present: dealGame(seed: seed, drawType: drawType),
-      past: const [],
-    );
+GameMeta initMeta({
+  int seed = 42,
+  DrawType drawType = DrawType.drawOne,
+  bool suitOrderedFoundations = false,
+}) => GameMeta(
+  present: dealGame(
+    seed: seed,
+    drawType: drawType,
+    suitOrderedFoundations: suitOrderedFoundations,
+  ),
+  past: const [],
+);
+
+GameMeta applySuitOrderedFoundations(GameMeta meta, bool ordered) => GameMeta(
+  present: withSuitOrderedFoundations(meta.present, ordered),
+  past: [
+    for (final state in meta.past) withSuitOrderedFoundations(state, ordered),
+  ],
+  finishContinued: meta.finishContinued,
+);
 
 sealed class MetaAction {
   const MetaAction();

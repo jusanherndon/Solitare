@@ -58,7 +58,8 @@ class _Board {
       drawType = state.drawType,
       seenFaceUp = state.seenFaceUp,
       hintLoopStops = state.hintLoopStops,
-      seed = state.seed;
+      seed = state.seed,
+      suitOrderedFoundations = state.suitOrderedFoundations;
 
   List<PlayingCard> stock;
   List<PlayingCard> waste;
@@ -70,6 +71,7 @@ class _Board {
   Set<String> seenFaceUp;
   List<HintLoopStop> hintLoopStops;
   int? seed;
+  bool suitOrderedFoundations;
 
   GameState freeze() => GameState(
     stock: stock,
@@ -82,6 +84,7 @@ class _Board {
     seenFaceUp: seenFaceUp,
     hintLoopStops: hintLoopStops,
     seed: seed,
+    suitOrderedFoundations: suitOrderedFoundations,
   );
 
   List<PlayingCard> pileOf(PileRef pile) {
@@ -141,7 +144,13 @@ bool _canDrop(List<PlayingCard> moving, PileRef onto, _Board state) {
   if (onto.area == PileArea.stock || onto.area == PileArea.waste) return false;
   if (onto.area == PileArea.foundation) {
     if (moving.length != 1) return false;
-    return canStackOnFoundation(head, state.foundations[onto.index]);
+    return canStackOnFoundation(
+      head,
+      state.foundations[onto.index],
+      suit: state.suitOrderedFoundations
+          ? orderedFoundationSuits[onto.index]
+          : null,
+    );
   }
   final targetPile = state.tableau[onto.index];
   final target = targetPile.isEmpty ? null : targetPile.last;
@@ -283,7 +292,7 @@ GameState reduce(GameState state, GameAction action) {
 
 bool cardCanPlayOnTable(PlayingCard card, GameState state) {
   for (var i = 0; i < 4; i++) {
-    if (canStackOnFoundation(card, state.foundations[i])) return true;
+    if (canStackOnFoundationSlot(state, i, card)) return true;
   }
   for (var i = 0; i < 7; i++) {
     final pile = state.tableau[i];

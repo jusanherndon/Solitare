@@ -17,6 +17,8 @@ class ChromeNav {
     required this.onToggleLeftHanded,
     required this.wasteOnLeft,
     required this.onToggleWasteOnLeft,
+    required this.suitOrder,
+    required this.onToggleSuitOrder,
     required this.debug,
     required this.onToggleDebug,
     this.debugLine,
@@ -59,6 +61,8 @@ class ChromeNav {
   final VoidCallback onToggleLeftHanded;
   final bool wasteOnLeft;
   final VoidCallback onToggleWasteOnLeft;
+  final bool suitOrder;
+  final VoidCallback onToggleSuitOrder;
   final bool debug;
   final VoidCallback onToggleDebug;
   final String? debugLine;
