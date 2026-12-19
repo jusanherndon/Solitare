@@ -129,6 +129,20 @@ void main() {
     expect(drops.last.onto, const PileRef.tableau(1));
   });
 
+  testWidgets('tap on the felt below a Tableau pile does not select it', (
+    tester,
+  ) async {
+    final actions = await _pumpTable(tester, tableauDrop);
+    final dest = _centerOf(tester, '7', '♣');
+    await tester.tapAt(dest + const Offset(0, 80));
+    await tester.pump();
+    expect(
+      actions.whereType<GameMetaAction>(),
+      isEmpty,
+      reason: 'tap below the 7♣ card selected the pile',
+    );
+  });
+
   testWidgets('dragging a buried Tableau card lifts that card, not the top', (
     tester,
   ) async {
