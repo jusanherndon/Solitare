@@ -188,6 +188,45 @@ void main() {
     expect(find.text('Winning deal'), findsNothing);
   });
 
+  testWidgets('Resume shows Finish while Tableau cards are still face-down', (
+    tester,
+  ) async {
+    List<PlayingCard> run(String suit, int through) => [
+      for (var r = 1; r <= through; r++) c(suit, r),
+    ];
+    final store = MemoryResumeStore();
+    await store.save(
+      GameMeta(
+        present: board(
+          foundations: [
+            run('spades', 10),
+            run('hearts', 13),
+            run('diamonds', 13),
+            run('clubs', 13),
+          ],
+          tableau: [
+            [
+              c('spades', 13, faceUp: false),
+              c('spades', 12, faceUp: false),
+              c('spades', 11),
+            ],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+          ],
+        ),
+        past: const [],
+      ),
+    );
+    await _pumpApp(tester, store: store);
+    await tester.tap(find.text('Resume'));
+    await tester.pump();
+    expect(find.text('Finish!'), findsOneWidget);
+  });
+
   testWidgets('Continue hides Finish and lets play continue', (tester) async {
     final store = MemoryResumeStore();
     await store.save(finishable());

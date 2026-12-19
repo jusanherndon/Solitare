@@ -147,19 +147,8 @@ VisibilitySnapshot visibilityAt(GameState state, int step) =>
     );
 
 /// Stock empty, Foundation-only peeling (flips as it goes) reaches a win.
-/// Same as [canFinish] without the all-face-up gate.
-bool canPeelFinish(GameState state) {
-  if (state.won) return false;
-  if (state.stock.isNotEmpty) return false;
-  var next = state;
-  for (var i = 0; i < 52; i++) {
-    if (isWin(next.foundations)) return true;
-    final stepped = applyFinishStep(next);
-    if (identical(stepped, next)) return false;
-    next = stepped;
-  }
-  return isWin(next.foundations);
-}
+/// Same gate as [canFinish].
+bool canPeelFinish(GameState state) => canFinish(state);
 
 /// Every legal Waste / Foundation / Tableau play, including ones Hint skips.
 List<HintPlay> legalTablePlays(GameState state) {

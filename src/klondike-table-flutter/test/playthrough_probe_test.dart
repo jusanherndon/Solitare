@@ -12,7 +12,7 @@ List<PlayingCard> _run(String suit, int through) => [
 ];
 
 void main() {
-  test('Finish overlay waits until every remaining card is face-up', () {
+  test('Finish overlay opens once Foundation-only peel can win', () {
     final state = board(
       waste: [c('spades', 13)],
       foundations: [
@@ -60,7 +60,7 @@ void main() {
           [],
         ],
       );
-      expect(canFinish(state), isFalse);
+      expect(canFinish(state), isTrue);
       expect(canPeelFinish(state), isTrue);
       expect(faceDownCount(state), 2);
       expect(faceUpCount(state), 50);
@@ -97,7 +97,7 @@ void main() {
     );
     expect(report.peelFinishBeforeAllFaceUp, isTrue);
     expect(report.firstPeelFinish!.faceDown, 2);
-    expect(report.firstFinish!.faceDown, 0);
+    expect(report.firstFinish!.faceDown, 2);
   });
 
   test('probe records Finish once only Foundation plays remain', () {
