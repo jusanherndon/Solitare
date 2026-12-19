@@ -11,6 +11,7 @@ GameState board({
   bool won = false,
   DrawType drawType = DrawType.drawOne,
   Set<String>? seenFaceUp,
+  bool suitOrderedFoundations = false,
 }) {
   return GameState(
     stock: stock,
@@ -20,5 +21,6 @@ GameState board({
     won: won,
     drawType: drawType,
     seenFaceUp: seenFaceUp ?? const {},
+    suitOrderedFoundations: suitOrderedFoundations,
   );
 }

@@ -95,6 +95,7 @@ class _KlondikeSessionState extends State<KlondikeSession> {
   bool _fastFinish = false;
   bool _leftHanded = false;
   bool _wasteOnLeft = false;
+  bool _suitOrder = false;
   bool _debug = false;
   String? _debugNotice;
 
@@ -110,14 +111,18 @@ class _KlondikeSessionState extends State<KlondikeSession> {
     final fastFinish = await widget.settings.loadFastFinish();
     final leftHanded = await widget.settings.loadLeftHanded();
     final wasteOnLeft = await widget.settings.loadWasteOnLeft();
+    final suitOrder = await widget.settings.loadSuitOrder();
     final debug = await widget.settings.loadDebug();
     if (!mounted) return;
     setState(() {
-      _saved = saved;
+      _saved = saved == null
+          ? null
+          : applySuitOrderedFoundations(saved, suitOrder);
       _drawThree = drawThree;
       _fastFinish = fastFinish;
       _leftHanded = leftHanded;
       _wasteOnLeft = wasteOnLeft;
+      _suitOrder = suitOrder;
       _debug = debug;
       _booted = true;
     });
@@ -138,7 +143,11 @@ class _KlondikeSessionState extends State<KlondikeSession> {
     final used = fromPool
         ? pickWinningDealSeed(drawType, widget.winningDealRandom)
         : seed ?? DateTime.now().millisecondsSinceEpoch;
-    final meta = initMeta(seed: used, drawType: drawType);
+    final meta = initMeta(
+      seed: used,
+      drawType: drawType,
+      suitOrderedFoundations: _suitOrder,
+    );
     setState(() {
       _table = meta;
       _screen = _Screen.table;
@@ -193,7 +202,7 @@ class _KlondikeSessionState extends State<KlondikeSession> {
       return;
     }
     try {
-      final meta = decodeMeta(raw);
+      final meta = applySuitOrderedFoundations(decodeMeta(raw), _suitOrder);
       setState(() {
         _table = meta;
         _screen = _playScreen(meta);
@@ -277,8 +286,9 @@ class _KlondikeSessionState extends State<KlondikeSession> {
       onResume: () => setState(() {
         final saved = _saved;
         if (saved == null) return;
-        _table = saved;
-        _screen = _playScreen(saved);
+        final table = applySuitOrderedFoundations(saved, _suitOrder);
+        _table = table;
+        _screen = _playScreen(table);
       }),
       onAbout: () => setState(() => _screen = _Screen.about),
       onSettings: () => setState(() => _screen = _Screen.settings),
@@ -305,6 +315,24 @@ class _KlondikeSessionState extends State<KlondikeSession> {
         final next = !_wasteOnLeft;
         setState(() => _wasteOnLeft = next);
         unawaited(widget.settings.saveWasteOnLeft(next));
+      },
+      suitOrder: _suitOrder,
+      onToggleSuitOrder: () {
+        final next = !_suitOrder;
+        setState(() {
+          _suitOrder = next;
+          final table = _table;
+          if (table != null) {
+            _table = applySuitOrderedFoundations(table, next);
+          }
+          final saved = _saved;
+          if (saved != null) {
+            _saved = applySuitOrderedFoundations(saved, next);
+          }
+        });
+        unawaited(widget.settings.saveSuitOrder(next));
+        final saved = _saved;
+        if (saved != null) unawaited(_persistUnfinished(saved));
       },
       debug: _debug,
       onToggleDebug: () {

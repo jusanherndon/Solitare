@@ -225,6 +225,12 @@ class VariantASettings extends StatelessWidget {
                     ),
                     const SizedBox(height: 12),
                     _SettingsToggle(
+                      label: 'Suit order',
+                      on: nav.suitOrder,
+                      onTap: nav.onToggleSuitOrder,
+                    ),
+                    const SizedBox(height: 12),
+                    _SettingsToggle(
                       label: 'Debug',
                       on: nav.debug,
                       onTap: nav.onToggleDebug,

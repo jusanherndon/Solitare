@@ -92,7 +92,7 @@ HintPlay? autoMovePlay(GameState state, PileRef from, int cardIndex) {
 
 bool _canPlayOnFoundation(PlayingCard card, GameState state) {
   for (var i = 0; i < 4; i++) {
-    if (canStackOnFoundation(card, state.foundations[i])) return true;
+    if (canStackOnFoundationSlot(state, i, card)) return true;
   }
   return false;
 }

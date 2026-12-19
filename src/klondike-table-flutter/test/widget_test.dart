@@ -121,7 +121,8 @@ void main() {
     expect(find.text('Fast Finish'), findsOneWidget);
     expect(find.text('Left-handed'), findsOneWidget);
     expect(find.text('Waste on left'), findsOneWidget);
-    expect(find.text('Off'), findsNWidgets(5));
+    expect(find.text('Suit order'), findsOneWidget);
+    expect(find.text('Off'), findsNWidgets(6));
     await tester.tap(find.text('Draw three'));
     await tester.pump();
     expect(find.text('On'), findsOneWidget);
@@ -288,11 +289,11 @@ void main() {
     await tester.tap(find.text('Settings'));
     await tester.pump();
     expect(find.text('Fast Finish'), findsOneWidget);
-    expect(find.text('Off'), findsNWidgets(5));
+    expect(find.text('Off'), findsNWidgets(6));
     await tester.tap(find.text('Fast Finish'));
     await tester.pump();
     expect(find.text('On'), findsOneWidget);
-    expect(find.text('Off'), findsNWidgets(4));
+    expect(find.text('Off'), findsNWidgets(5));
   });
 
   testWidgets('Fast Finish persists independent of Draw three', (tester) async {
@@ -544,6 +545,77 @@ void main() {
     expect(await settings.loadLeftHanded(), isFalse);
   });
 
+  testWidgets('Settings Suit order is off by default and can turn on', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+    await tester.tap(find.text('Settings'));
+    await tester.pump();
+    expect(find.text('Suit order'), findsOneWidget);
+    expect(find.text('Off'), findsNWidgets(6));
+    await tester.tap(find.text('Suit order'));
+    await tester.pump();
+    expect(find.text('On'), findsOneWidget);
+    expect(find.text('Off'), findsNWidgets(5));
+  });
+
+  testWidgets('Suit order persists independent of Left-handed', (tester) async {
+    final settings = MemorySettingsStore();
+    await _pumpApp(tester, settings: settings);
+    await tester.tap(find.text('Settings'));
+    await tester.pump();
+    await tester.tap(find.text('Suit order'));
+    await tester.pump();
+    expect(await settings.loadSuitOrder(), isTrue);
+    expect(await settings.loadLeftHanded(), isFalse);
+    expect(await settings.loadWasteOnLeft(), isFalse);
+  });
+
+  testWidgets('Suit order Resume puts Foundations in ♠ ♥ ♣ ♦ order', (
+    tester,
+  ) async {
+    final store = MemoryResumeStore();
+    await store.save(
+      GameMeta(
+        present: board(
+          foundations: [
+            [c('diamonds', 1)],
+            [c('clubs', 1)],
+            [c('hearts', 1)],
+            [c('spades', 1)],
+          ],
+        ),
+        past: const [],
+      ),
+    );
+    await _pumpApp(
+      tester,
+      store: store,
+      settings: MemorySettingsStore(suitOrder: true),
+    );
+    await tester.tap(find.text('Resume'));
+    await tester.pump();
+    Finder foundation(int i) => find.byWidgetPredicate(
+      (w) => w is InteractivePile && w.pile == PileRef.foundation(i),
+    );
+    expect(
+      find.descendant(of: foundation(0), matching: find.text('♠')),
+      findsWidgets,
+    );
+    expect(
+      find.descendant(of: foundation(1), matching: find.text('♥')),
+      findsWidgets,
+    );
+    expect(
+      find.descendant(of: foundation(2), matching: find.text('♣')),
+      findsWidgets,
+    );
+    expect(
+      find.descendant(of: foundation(3), matching: find.text('♦')),
+      findsWidgets,
+    );
+  });
+
   testWidgets('Settings Debug is off by default and can turn on', (
     tester,
   ) async {
@@ -608,6 +680,8 @@ void main() {
     await _pumpApp(tester, settings: MemorySettingsStore(debug: true));
     await tester.tap(find.text('Settings'));
     await tester.pump();
+    await tester.ensureVisible(find.text('Load Game'));
+    await tester.pump();
     await tester.tap(find.text('Load Game'));
     await tester.pump();
     await tester.pump();
@@ -625,6 +699,8 @@ void main() {
     _mockClipboard(tester, encodeMeta(meta));
     await _pumpApp(tester, settings: MemorySettingsStore(debug: true));
     await tester.tap(find.text('Settings'));
+    await tester.pump();
+    await tester.ensureVisible(find.text('Load Game'));
     await tester.pump();
     await tester.tap(find.text('Load Game'));
     await tester.pump();
