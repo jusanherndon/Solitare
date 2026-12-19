@@ -52,19 +52,73 @@ void main() {
     expect(canFinish(state), isFalse);
   });
 
-  test('Finish gate is false while any card is face-down', () {
+  test('Finish gate holds when face-down tops flip onto Foundations', () {
     final state = board(
-      waste: [c('spades', 13)],
       foundations: [
-        _run('spades', 12),
+        _run('spades', 10),
         _run('hearts', 13),
         _run('diamonds', 13),
         _run('clubs', 13),
       ],
       tableau: [
-        [c('hearts', 12, faceUp: false)],
+        [
+          c('spades', 13, faceUp: false),
+          c('spades', 12, faceUp: false),
+          c('spades', 11),
+        ],
         [],
         [],
+        [],
+        [],
+        [],
+        [],
+      ],
+    );
+    expect(canFinish(state), isTrue);
+    final won = applyFinish(state);
+    expect(won.won, isTrue);
+    expect(isWin(won.foundations), isTrue);
+  });
+
+  test(
+    'Finish gate is false when a buried card cannot peel to a Foundation',
+    () {
+      final state = board(
+        waste: [c('spades', 13)],
+        foundations: [
+          _run('spades', 12),
+          _run('hearts', 11),
+          _run('diamonds', 13),
+          _run('clubs', 13),
+        ],
+        tableau: [
+          [c('hearts', 12, faceUp: false), c('clubs', 5)],
+          [],
+          [],
+          [],
+          [],
+          [],
+          [],
+        ],
+      );
+      expect(canFinish(state), isFalse);
+    },
+  );
+
+  test('Finish gate is false while Stock still has cards', () {
+    final state = board(
+      stock: [c('hearts', 2, faceUp: false)],
+      waste: [c('spades', 13)],
+      foundations: [
+        _run('spades', 12),
+        _run('hearts', 12),
+        _run('diamonds', 12),
+        _run('clubs', 12),
+      ],
+      tableau: [
+        [c('hearts', 13)],
+        [c('diamonds', 13)],
+        [c('clubs', 13)],
         [],
         [],
         [],

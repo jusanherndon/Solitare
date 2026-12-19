@@ -4,19 +4,6 @@ library;
 import 'reducer.dart';
 import 'rules.dart';
 
-bool _allFaceUp(GameState state) {
-  if (state.stock.isNotEmpty) return false;
-  for (final card in state.waste) {
-    if (!card.faceUp) return false;
-  }
-  for (final pile in state.tableau) {
-    for (final card in pile) {
-      if (!card.faceUp) return false;
-    }
-  }
-  return true;
-}
-
 GameState applyFinishStep(GameState state) {
   final play = nextFinishPlay(state);
   if (play == null) return state;
@@ -34,7 +21,7 @@ class FinishPlay {
 FinishPlay? nextFinishPlay(GameState state) {
   FinishPlay? tryFrom(PileRef from) {
     final pile = getPile(state, from);
-    if (pile.isEmpty) return null;
+    if (pile.isEmpty || !pile.last.faceUp) return null;
     final moving = [pile.last];
     for (var i = 0; i < 4; i++) {
       final onto = PileRef.foundation(i);
@@ -66,7 +53,7 @@ bool _noFoundationPlay(GameState before, GameState after) {
 
 bool canFinish(GameState state) {
   if (state.won) return false;
-  if (!_allFaceUp(state)) return false;
+  if (state.stock.isNotEmpty) return false;
   var next = state;
   for (var i = 0; i < 52; i++) {
     if (isWin(next.foundations)) return true;
