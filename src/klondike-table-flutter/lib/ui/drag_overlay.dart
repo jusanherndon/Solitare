@@ -73,6 +73,8 @@ class DragOverlay extends StatelessWidget {
 }
 
 class HitRegistry {
+  static const dropSlop = 12.0;
+
   final _boxes = <PileRef, RenderBox>{};
 
   void register(PileRef pile, RenderBox? box) {
@@ -83,20 +85,40 @@ class HitRegistry {
     }
   }
 
+  Rect? _rect(RenderBox box) {
+    if (!box.hasSize || !box.attached) return null;
+    final origin = box.localToGlobal(Offset.zero);
+    return (origin & box.size).inflate(dropSlop);
+  }
+
   PileRef? hitTest(Offset global) {
     PileRef? best;
-    var bestArea = double.infinity;
+    var bestDist = double.infinity;
     for (final entry in _boxes.entries) {
-      final box = entry.value;
-      if (!box.hasSize || !box.attached) continue;
-      final origin = box.localToGlobal(Offset.zero);
-      final rect = origin & box.size;
-      if (rect.contains(global)) {
-        final area = rect.width * rect.height;
-        if (area < bestArea) {
-          bestArea = area;
-          best = entry.key;
-        }
+      final rect = _rect(entry.value);
+      if (rect == null || !rect.contains(global)) continue;
+      final dist = (rect.center - global).distance;
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = entry.key;
+      }
+    }
+    return best;
+  }
+
+  /// Drop onto the pile whose hit box overlaps [card] the most.
+  PileRef? hitTestRect(Rect card) {
+    PileRef? best;
+    var bestArea = 0.0;
+    for (final entry in _boxes.entries) {
+      final rect = _rect(entry.value);
+      if (rect == null) continue;
+      final overlap = rect.intersect(card);
+      if (overlap.width <= 0 || overlap.height <= 0) continue;
+      final area = overlap.width * overlap.height;
+      if (area > bestArea) {
+        bestArea = area;
+        best = entry.key;
       }
     }
     return best;
@@ -106,5 +128,11 @@ class HitRegistry {
     final box = _boxes[pile];
     if (box == null || !box.hasSize || !box.attached) return null;
     return box.localToGlobal(Offset.zero);
+  }
+
+  Size? size(PileRef pile) {
+    final box = _boxes[pile];
+    if (box == null || !box.hasSize || !box.attached) return null;
+    return box.size;
   }
 }

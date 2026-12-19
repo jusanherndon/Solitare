@@ -24,6 +24,7 @@ class InteractivePile extends StatefulWidget {
     this.selectedIds = const {},
     this.hiddenIds = const {},
     this.wasteFan = false,
+    this.expandHitBox = false,
   });
 
   final PileRef pile;
@@ -39,6 +40,7 @@ class InteractivePile extends StatefulWidget {
   final Set<String> selectedIds;
   final Set<String> hiddenIds;
   final bool wasteFan;
+  final bool expandHitBox;
 
   @override
   State<InteractivePile> createState() => _InteractivePileState();
@@ -128,13 +130,50 @@ class _InteractivePileState extends State<InteractivePile> {
     }
   }
 
+  double _stackHeight() {
+    final fan = widget.fanOffset;
+    final cards = widget.cards;
+    if (fan > 0) {
+      return (widget.size.height + fan * (cards.isEmpty ? 0 : cards.length - 1))
+          .clamp(widget.size.height, double.infinity);
+    }
+    return widget.size.height;
+  }
+
+  double _stackWidth() {
+    final fanCount = _wasteFanCount();
+    if (fanCount > 1) {
+      return widget.size.width + _wasteFanX() * (fanCount - 1);
+    }
+    return widget.size.width;
+  }
+
+  Offset _cardLocal(Offset local, Size boxSize) {
+    if (!widget.expandHitBox) return local;
+    final dx = (boxSize.width - _stackWidth()) / 2;
+    return local - Offset(dx, 0);
+  }
+
+  bool _onCards(Offset cardLocal) {
+    return cardLocal.dx >= 0 &&
+        cardLocal.dx <= _stackWidth() &&
+        cardLocal.dy >= 0 &&
+        cardLocal.dy <= _stackHeight();
+  }
+
   void _onDown(Offset global, Offset local) {
     final box = _key.currentContext?.findRenderObject() as RenderBox?;
     final origin = box?.localToGlobal(Offset.zero) ?? global - local;
+    final boxSize = box?.size ?? Size(_stackWidth(), _stackHeight());
+    final cardLocal = _cardLocal(local, boxSize);
+    final pileOrigin = widget.expandHitBox
+        ? origin + Offset((boxSize.width - _stackWidth()) / 2, 0)
+        : origin;
     _gesture = _Gesture(
       start: global,
-      cardIndex: _pickIndex(local.dy),
-      pileOrigin: _topOrigin(origin),
+      cardIndex: _pickIndex(cardLocal.dy),
+      pileOrigin: _topOrigin(pileOrigin),
+      canDrag: _onCards(cardLocal),
     );
   }
 
@@ -142,6 +181,7 @@ class _InteractivePileState extends State<InteractivePile> {
     final g = _gesture;
     if (g == null) return;
     final delta = global - g.start;
+    if (!g.canDrag) return;
     if (!g.dragging && delta.distance >= dragThreshold) {
       g.dragging = true;
       final cards = widget.cards;
@@ -170,13 +210,24 @@ class _InteractivePileState extends State<InteractivePile> {
 
   void _onEnd(Offset global) {
     final g = _gesture;
+    final visual = widget.drag.visual;
     _gesture = null;
     widget.drag.setVisual(null);
     if (mounted && g?.dragging == true) setState(() {});
     if (g == null) return;
 
     if (g.dragging) {
-      final target = widget.hits.hitTest(global);
+      var target = widget.hits.hitTest(global);
+      if (target == null && visual != null) {
+        final fan = visual.fanOffset;
+        final cardRect = Rect.fromLTWH(
+          visual.origin.dx + visual.delta.dx,
+          visual.origin.dy + visual.delta.dy,
+          visual.size.width,
+          visual.size.height + fan * (visual.cards.length - 1),
+        );
+        target = widget.hits.hitTestRect(cardRect);
+      }
       if (target != null && !target.sameAs(widget.pile)) {
         widget.onDrop(target, widget.pile, g.cardIndex);
         _lastTapAt = null;
@@ -192,107 +243,112 @@ class _InteractivePileState extends State<InteractivePile> {
 
   @override
   Widget build(BuildContext context) {
+    _registerBox();
     WidgetsBinding.instance.addPostFrameCallback((_) => _registerBox());
     final dragging = widget.drag.visual != null && _gesture?.dragging == true;
     final fan = widget.fanOffset;
     final cards = widget.cards;
-
-    late final double height;
-    if (fan > 0) {
-      height =
-          (widget.size.height + fan * (cards.isEmpty ? 0 : cards.length - 1))
-              .clamp(widget.size.height, double.infinity);
-    } else {
-      height = widget.size.height;
-    }
-
+    final height = _stackHeight();
     final fanCount = _wasteFanCount();
     final fanX = _wasteFanX();
-    final width = fanCount > 1
-        ? widget.size.width + fanX * (fanCount - 1)
-        : widget.size.width;
+    final width = _stackWidth();
     final fanCards = fanCount > 1
         ? widget.cards.sublist(widget.cards.length - fanCount)
         : const <PlayingCard>[];
 
+    final stack = SizedBox(
+      width: width,
+      height: height,
+      child: fan > 0
+          ? Stack(
+              clipBehavior: Clip.none,
+              children: [
+                if (cards.isEmpty)
+                  CardView(size: widget.size, emptyLabel: widget.emptyLabel)
+                else
+                  for (var i = 0; i < cards.length; i++)
+                    Positioned(
+                      top: i * fan,
+                      left: 0,
+                      child: Opacity(
+                        opacity:
+                            (dragging && i >= _gesture!.cardIndex) ||
+                                widget.hiddenIds.contains(cards[i].id)
+                            ? 0
+                            : 1,
+                        child: CardView(
+                          card: cards[i],
+                          size: widget.size,
+                          selected: widget.selectedIds.contains(cards[i].id),
+                        ),
+                      ),
+                    ),
+              ],
+            )
+          : fanCount > 1
+          ? Stack(
+              clipBehavior: Clip.none,
+              children: [
+                for (var i = 0; i < fanCards.length; i++)
+                  Positioned(
+                    left: i * fanX,
+                    top: 0,
+                    child: Opacity(
+                      opacity:
+                          (dragging && i == fanCards.length - 1) ||
+                              widget.hiddenIds.contains(fanCards[i].id)
+                          ? 0
+                          : 1,
+                      child: CardView(
+                        card: fanCards[i],
+                        size: widget.size,
+                        selected: widget.selectedIds.contains(fanCards[i].id),
+                      ),
+                    ),
+                  ),
+              ],
+            )
+          : Opacity(
+              opacity: dragging ? 0 : 1,
+              child: CardView(
+                card: () {
+                  for (var i = cards.length - 1; i >= 0; i--) {
+                    if (!widget.hiddenIds.contains(cards[i].id)) {
+                      return cards[i];
+                    }
+                  }
+                  return null;
+                }(),
+                size: widget.size,
+                emptyLabel: widget.emptyLabel,
+                selected:
+                    cards.isNotEmpty &&
+                    !widget.hiddenIds.contains(cards.last.id) &&
+                    widget.selectedIds.contains(cards.last.id),
+              ),
+            ),
+    );
+
+    final child = widget.expandHitBox
+        ? LayoutBuilder(
+            builder: (context, constraints) {
+              return SizedBox(
+                width: constraints.maxWidth,
+                height: constraints.maxHeight,
+                child: Align(alignment: Alignment.topCenter, child: stack),
+              );
+            },
+          )
+        : stack;
+
     return Listener(
       key: _key,
+      behavior: HitTestBehavior.opaque,
       onPointerDown: (e) {
         _bindPointer(e.pointer);
         _onDown(e.position, e.localPosition);
       },
-      child: SizedBox(
-        width: width,
-        height: height,
-        child: fan > 0
-            ? Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  if (cards.isEmpty)
-                    CardView(size: widget.size, emptyLabel: widget.emptyLabel)
-                  else
-                    for (var i = 0; i < cards.length; i++)
-                      Positioned(
-                        top: i * fan,
-                        left: 0,
-                        child: Opacity(
-                          opacity:
-                              (dragging && i >= _gesture!.cardIndex) ||
-                                  widget.hiddenIds.contains(cards[i].id)
-                              ? 0
-                              : 1,
-                          child: CardView(
-                            card: cards[i],
-                            size: widget.size,
-                            selected: widget.selectedIds.contains(cards[i].id),
-                          ),
-                        ),
-                      ),
-                ],
-              )
-            : fanCount > 1
-            ? Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  for (var i = 0; i < fanCards.length; i++)
-                    Positioned(
-                      left: i * fanX,
-                      top: 0,
-                      child: Opacity(
-                        opacity:
-                            (dragging && i == fanCards.length - 1) ||
-                                widget.hiddenIds.contains(fanCards[i].id)
-                            ? 0
-                            : 1,
-                        child: CardView(
-                          card: fanCards[i],
-                          size: widget.size,
-                          selected: widget.selectedIds.contains(fanCards[i].id),
-                        ),
-                      ),
-                    ),
-                ],
-              )
-            : Opacity(
-                opacity: dragging ? 0 : 1,
-                child: CardView(
-                  card: () {
-                    for (var i = cards.length - 1; i >= 0; i--) {
-                      if (!widget.hiddenIds.contains(cards[i].id)) {
-                        return cards[i];
-                      }
-                    }
-                    return null;
-                  }(),
-                  size: widget.size,
-                  emptyLabel: widget.emptyLabel,
-                  selected:
-                      cards.isNotEmpty &&
-                      !widget.hiddenIds.contains(cards.last.id) &&
-                      widget.selectedIds.contains(cards.last.id),
-                ),
-              ),
-      ),
+      child: child,
     );
   }
 }
@@ -334,10 +390,12 @@ class _Gesture {
     required this.start,
     required this.cardIndex,
     required this.pileOrigin,
+    required this.canDrag,
   });
 
   final Offset start;
   final int cardIndex;
   final Offset pileOrigin;
+  final bool canDrag;
   bool dragging = false;
 }
