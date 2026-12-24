@@ -37,7 +37,7 @@ void main() {
     expect(atDouble, atDefault);
   });
 
-  testWidgets('narrow Spider cards draw larger suit pips than Klondike cards', (
+  testWidgets('narrow Spider cards keep Klondike suit pip proportions', (
     tester,
   ) async {
     const card = PlayingCard(
@@ -47,7 +47,7 @@ void main() {
       faceUp: true,
     );
 
-    Future<List<double>> suitSizes(CardSize size) async {
+    Future<List<double>> faceSizes(CardSize size) async {
       await tester.pumpWidget(
         MediaQuery(
           data: const MediaQueryData(size: Size(400, 800)),
@@ -59,21 +59,22 @@ void main() {
           ),
         ),
       );
-      final sizes =
+      final suits =
           tester
               .widgetList<Text>(find.text('♥'))
               .map((text) => text.style!.fontSize!)
               .toList()
             ..sort();
-      expect(sizes, hasLength(2));
-      return sizes;
+      expect(suits, hasLength(2));
+      final rank = tester.widget<Text>(find.text('A')).style!.fontSize!;
+      return [rank, ...suits];
     }
 
-    final spider = await suitSizes(const CardSize(38, 53));
-    final klondike = await suitSizes(const CardSize(52, 73));
-    expect(spider[0], greaterThan(11));
-    expect(spider[1], greaterThan(16));
-    expect(klondike[0], 11);
-    expect(klondike[1], 20);
+    final spider = await faceSizes(const CardSize(38, 53));
+    final klondike = await faceSizes(const CardSize(52, 73));
+    expect(klondike, [22, 11, 20]);
+    expect(spider[0] / 38, closeTo(klondike[0] / 52, 0.04));
+    expect(spider[1] / 38, closeTo(klondike[1] / 52, 0.04));
+    expect(spider[2] / 38, closeTo(klondike[2] / 52, 0.04));
   });
 }

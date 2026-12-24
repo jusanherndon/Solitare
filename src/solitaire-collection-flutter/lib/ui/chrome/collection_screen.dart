@@ -172,26 +172,26 @@ class _SpiderStartPage extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: _StartBtn('New Game', filled: true, onTap: () {}),
+                child: _StartBtn(
+                  'New Game',
+                  filled: true,
+                  onTap: nav.onNewGame,
+                ),
               ),
               const SizedBox(width: 8),
-              Expanded(child: _StartBtn('Winning deal', onTap: () {})),
+              Expanded(
+                child: _StartBtn('Winning deal', onTap: nav.onWinningDeal),
+              ),
             ],
           ),
+          if (nav.showResume) ...[
+            const SizedBox(height: 10),
+            _StartBtn('Resume', onTap: nav.onResume),
+          ],
           const SizedBox(height: 10),
           _StartBtn('Settings', onTap: nav.onSettings),
           const SizedBox(height: 10),
           _StartBtn('About', onTap: nav.onAbout),
-          const SizedBox(height: 10),
-          const Text(
-            'Spider stub — play is not built yet.',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Color(0xCCF7F3EA),
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
         ],
       ),
     );

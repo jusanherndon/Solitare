@@ -1,6 +1,6 @@
 # Solitaire Collection
 
-Phone app that holds solitaire Variants. Felt-banner chrome (Collection start pages, About, win, loss) plus layout A table and a bottom thumb dock (**Hint**, **Undo**, **New Game**, **Start**). Klondike is playable. Spider is a stub.
+Phone app that holds solitaire Variants. Felt-banner chrome (Collection start pages, About, win, loss) plus layout A table and a bottom thumb dock (**Hint**, **Undo**, **New Game**, **Start**). Klondike and Spider are playable.
 
 ## Run
 
@@ -24,7 +24,7 @@ iOS needs **macOS and Xcode**. This tree has no iOS plugins, so CocoaPods is not
 
 **Physical iPhone, unplug and play** (the APK-sideload counterpart): same signing as above, then `flutter build ipa --export-method development` and USB `flutter install --use-application-binary=build/ios/ipa/solitaire_collection.ipa`. Do not use plain `flutter build ipa` (App Store export). Wireless install is unreliable; use USB. The first time on a **new** phone, if it will not launch: Settings → General → VPN & Device Management → trust the developer. Then unplug and tap **Solitaire Collection**. A free Apple ID is enough. The development profile expires after **7 days** — rebuild and reinstall. The paid Apple Developer Program is only for TestFlight / App Store. Details: [ios-disconnected-device-install.md](../../docs/research/ios-disconnected-device-install.md).
 
-First launch: the **Collection screen** on the **Klondike** start page. Swipe or tap the page dots to reach the **Spider** stub. **New Game**, **Winning deal**, **Settings**, and **About** appear on each Variant start page. Klondike **New Game** and **Winning deal** deal a Game. Spider play is not built yet. **Resume** appears after you leave an unfinished Klondike Game via **Start**. Win/loss end the Game (no Resume). New Game confirms when it would discard an unfinished Game. Version **0.1.0**.
+First launch: the **Collection screen** on the **Klondike** start page. Swipe or tap the page dots to reach **Spider**. **New Game**, **Winning deal**, **Settings**, and **About** appear on each Variant start page. **New Game** deals a Game. Klondike **Winning deal** uses a shipped pool. Spider **Winning deal** currently deals from a seed the same way as **New Game** until a Spider pool ships. **Resume** appears after you leave an unfinished Game via **Start**. Each Variant keeps its own unfinished Game. Win/loss end the Game (no Resume). New Game confirms when it would discard an unfinished Game. Spider Settings choose **1-suit**, **2-suit**, or **4-suit**. Version **0.1.0**.
 
 Cards are still placeholder faces/backs; About already credits Fomin/Atlas. Portrait and landscape both put Foundations on the left and Stock/Waste on the right; **Left-handed** in Settings restores that pair on the left. **Waste on left** puts Waste to the left of Stock in both layouts.
 

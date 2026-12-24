@@ -1,0 +1,186 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:solitaire_collection/spider/deal.dart';
+import 'package:solitaire_collection/spider/history.dart';
+import 'package:solitaire_collection/spider/loss.dart';
+import 'package:solitaire_collection/spider/reducer.dart';
+import 'package:solitaire_collection/spider/rules.dart';
+
+import 'spider_board.dart';
+
+void main() {
+  test('Deal lays 54 cards on ten Tableau piles and leaves 50 in Stock', () {
+    final game = dealGame(seed: 7);
+    expect(game.tableau, hasLength(10));
+    expect(game.stock, hasLength(50));
+    expect(
+      [for (final pile in game.tableau) pile.length],
+      [6, 6, 6, 6, 5, 5, 5, 5, 5, 5],
+    );
+    for (final pile in game.tableau) {
+      expect(pile.last.faceUp, isTrue);
+      expect(pile.take(pile.length - 1).every((card) => !card.faceUp), isTrue);
+    }
+    expect(game.stock.every((card) => !card.faceUp), isTrue);
+    expect(game.completed, isEmpty);
+  });
+
+  test('1-suit, 2-suit, and 4-suit decks use 104 unique cards', () {
+    for (final suitCount in SuitCount.values) {
+      final deck = buildSpiderDeck(suitCount);
+      expect(deck, hasLength(104));
+      expect(deck.map((card) => card.id).toSet(), hasLength(104));
+      expect(
+        deck.map((card) => card.suit).toSet(),
+        hasLength(suitCountValue(suitCount)),
+      );
+    }
+  });
+
+  test('Tableau builds down regardless of suit', () {
+    expect(canStackOnTableau(c('hearts', 6), c('spades', 7)), isTrue);
+    expect(canStackOnTableau(c('spades', 6), c('spades', 7)), isTrue);
+    expect(canStackOnTableau(c('spades', 5), c('spades', 7)), isFalse);
+    expect(canStackOnTableau(c('clubs', 13), null), isTrue);
+  });
+
+  test('Only a same-suit descending run can move together', () {
+    final same = [c('spades', 8), c('spades', 7), c('spades', 6)];
+    final mixed = [c('spades', 8), c('hearts', 7)];
+    expect(tableauRunIsLegal(same, 0), isTrue);
+    expect(tableauRunIsLegal(mixed, 0), isFalse);
+    expect(tableauRunIsLegal(mixed, 1), isTrue);
+  });
+
+  test('A legal drop moves the run and flips the exposed card', () {
+    final state = board(
+      tableau: [
+        [c('spades', 9, faceUp: false), c('spades', 8)],
+        [c('hearts', 9)],
+        ...emptyTableau().skip(2),
+      ],
+    );
+    final next = applyDrop(state, PileRef.tableau(1), PileRef.tableau(0), 1);
+    expect(next.tableau[0].single.faceUp, isTrue);
+    expect(next.tableau[1].map((card) => card.rank), [9, 8]);
+  });
+
+  test('Stock deal puts one card on every Tableau pile', () {
+    final stock = [
+      for (var i = 0; i < 10; i++) c('spades', 1, faceUp: false, id: 's$i'),
+    ];
+    final state = board(
+      stock: stock,
+      tableau: [
+        for (var i = 0; i < 10; i++) [c('spades', 13, id: 'k$i')],
+      ],
+    );
+    expect(canDealStock(state), isTrue);
+    final next = dealStock(state);
+    expect(next.stock, isEmpty);
+    for (final pile in next.tableau) {
+      expect(pile, hasLength(2));
+      expect(pile.last.faceUp, isTrue);
+    }
+  });
+
+  test('Stock deal is illegal while any Tableau pile is empty', () {
+    final state = board(
+      stock: [
+        for (var i = 0; i < 10; i++) c('spades', 2, faceUp: false, id: 's$i'),
+      ],
+      tableau: [
+        [c('spades', 13)],
+        [],
+        ...emptyTableau().skip(2),
+      ],
+    );
+    expect(canDealStock(state), isFalse);
+    expect(dealStock(state).stock, hasLength(10));
+  });
+
+  test('A King-to-Ace same-suit run leaves the Tableau as a completed run', () {
+    final run = [
+      for (var rank = 13; rank >= 2; rank--) c('spades', rank, id: 'r$rank'),
+    ];
+    final state = board(
+      tableau: [
+        [c('hearts', 5, faceUp: false), ...run],
+        [c('spades', 1)],
+        ...emptyTableau().skip(2),
+      ],
+    );
+    final next = applyDrop(state, PileRef.tableau(0), PileRef.tableau(1), 0);
+    expect(next.completed, hasLength(1));
+    expect(next.completed.single.first.rank, 13);
+    expect(next.completed.single.last.rank, 1);
+    expect(next.tableau[0].single.faceUp, isTrue);
+    expect(next.tableau[0].single.suit, 'hearts');
+    expect(next.tableau[1], isEmpty);
+  });
+
+  test('Eight completed runs win the Game', () {
+    final completed = [
+      for (var i = 0; i < 7; i++)
+        [
+          for (var rank = 13; rank >= 1; rank--)
+            c('spades', rank, id: 'c$i-$rank'),
+        ],
+    ];
+    final run = [
+      for (var rank = 13; rank >= 2; rank--) c('spades', rank, id: 'w$rank'),
+    ];
+    final state = board(
+      completed: completed,
+      tableau: [
+        run,
+        [c('spades', 1, id: 'ace')],
+        ...emptyTableau().skip(2),
+      ],
+    );
+    final next = applyDrop(state, PileRef.tableau(0), PileRef.tableau(1), 0);
+    expect(next.completed, hasLength(8));
+    expect(next.won, isTrue);
+  });
+
+  test('Undo restores the board before the last successful move', () {
+    final meta = GameMeta(
+      present: board(
+        tableau: [
+          [c('spades', 8)],
+          [c('hearts', 9)],
+          ...emptyTableau().skip(2),
+        ],
+      ),
+      past: const [],
+    );
+    final moved = reduceMeta(
+      meta,
+      GameMetaAction(
+        DropAction(PileRef.tableau(1), from: PileRef.tableau(0), cardIndex: 0),
+      ),
+    );
+    expect(moved.past, hasLength(1));
+    final undone = reduceMeta(moved, const UndoMetaAction());
+    expect(undone.present.tableau[0].single.rank, 8);
+    expect(undone.present.tableau[1].single.rank, 9);
+  });
+
+  test('Loss is no Tableau move and no Stock deal', () {
+    final stuck = board(
+      tableau: [
+        for (var i = 0; i < 10; i++) [c('spades', 13, id: 'k$i')],
+      ],
+    );
+    expect(isLoss(stuck), isTrue);
+
+    final canDeal = board(
+      stock: [
+        for (var i = 0; i < 10; i++) c('spades', 1, faceUp: false, id: 's$i'),
+      ],
+      tableau: [
+        for (var i = 0; i < 10; i++) [c('spades', 13, id: 'k$i')],
+      ],
+    );
+    expect(isLoss(canDeal), isFalse);
+  });
+}

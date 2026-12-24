@@ -1,0 +1,170 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:solitaire_collection/spider/codec.dart';
+import 'package:solitaire_collection/spider/deal.dart';
+import 'package:solitaire_collection/spider/hint.dart';
+import 'package:solitaire_collection/spider/history.dart';
+import 'package:solitaire_collection/spider/reducer.dart';
+import 'package:solitaire_collection/spider/rules.dart';
+
+import 'spider_board.dart';
+
+void main() {
+  test(
+    'Hint does not reverse the last Spider play while that card still sits',
+    () {
+      var meta = GameMeta(
+        present: board(
+          tableau: [
+            [c('spades', 9, id: '9s')],
+            [c('spades', 8, id: '8s')],
+            [c('spades', 7, id: '7s')],
+            [c('spades', 6, id: '6s')],
+            ...emptyTableau().skip(4),
+          ],
+        ),
+        past: const [],
+      );
+      meta = reduceMeta(
+        meta,
+        GameMetaAction(
+          DropAction(
+            PileRef.tableau(0),
+            from: PileRef.tableau(1),
+            cardIndex: 0,
+          ),
+        ),
+      );
+      expect(meta.present.tableau[0].map((card) => card.rank), [9, 8]);
+      final reverse = HintPlay(
+        from: PileRef.tableau(0),
+        cardIndex: 1,
+        onto: PileRef.tableau(1),
+      );
+      expect(hintCycle(meta.present), isNot(contains(reverse)));
+      expect(
+        hintCycle(
+          meta.present,
+        ).any((play) => play.from.sameAs(PileRef.tableau(2))),
+        isTrue,
+      );
+    },
+  );
+
+  test('Hint does not reverse a Queen onto King of Spades', () {
+    var meta = GameMeta(
+      present: board(
+        tableau: [
+          [c('spades', 13, id: 'ks')],
+          [c('spades', 12, id: 'qs')],
+          [c('spades', 7, id: '7s')],
+          ...emptyTableau().skip(3),
+        ],
+      ),
+      past: const [],
+    );
+    meta = reduceMeta(
+      meta,
+      GameMetaAction(
+        DropAction(PileRef.tableau(0), from: PileRef.tableau(1), cardIndex: 0),
+      ),
+    );
+    expect(meta.present.tableau[0].map((card) => card.rank), [13, 12]);
+    expect(
+      hintCycle(meta.present),
+      isNot(
+        contains(
+          HintPlay(
+            from: PileRef.tableau(0),
+            cardIndex: 1,
+            onto: PileRef.tableau(1),
+          ),
+        ),
+      ),
+    );
+  });
+
+  test(
+    'Hint stops when the only remaining play would reverse the last run',
+    () {
+      var meta = GameMeta(
+        present: board(
+          tableau: [
+            [c('spades', 9, id: '9s')],
+            [c('spades', 8, id: '8s')],
+            for (var i = 2; i < 10; i++) [c('spades', 13, id: 'ks$i')],
+          ],
+        ),
+        past: const [],
+      );
+      meta = reduceMeta(
+        meta,
+        GameMetaAction(
+          DropAction(
+            PileRef.tableau(0),
+            from: PileRef.tableau(1),
+            cardIndex: 0,
+          ),
+        ),
+      );
+      expect(meta.present.tableau[0].map((card) => card.rank), [9, 8]);
+      expect(hintCycle(meta.present), isEmpty);
+    },
+  );
+
+  test('Following the first Hint does not loop a dealt Spider Game', () {
+    for (final suitCount in SuitCount.values) {
+      for (var seed = 1; seed <= 8; seed++) {
+        var meta = GameMeta(
+          present: dealGame(seed: seed, suitCount: suitCount),
+          past: const [],
+        );
+        final seen = <String, int>{};
+        for (var i = 0; i < 40; i++) {
+          final hints = hintCycle(meta.present);
+          if (hints.isEmpty) {
+            if (!canDealStock(meta.present)) break;
+            meta = reduceMeta(meta, const GameMetaAction(DealAction()));
+            continue;
+          }
+          final key = boardKey(meta.present);
+          seen[key] = (seen[key] ?? 0) + 1;
+          expect(
+            seen[key],
+            lessThan(3),
+            reason: 'Hint looped ${suitCount.name}-suit seed $seed at move $i',
+          );
+          final play = hints.first;
+          meta = reduceMeta(
+            meta,
+            GameMetaAction(
+              DropAction(play.onto, from: play.from, cardIndex: play.cardIndex),
+            ),
+          );
+        }
+      }
+    }
+  });
+
+  test('Hint loop-stop metadata survives a Spider snapshot', () {
+    var meta = GameMeta(
+      present: board(
+        tableau: [
+          [c('spades', 9, id: '9s')],
+          [c('spades', 8, id: '8s')],
+          ...emptyTableau().skip(2),
+        ],
+      ),
+      past: const [],
+    );
+    meta = reduceMeta(
+      meta,
+      GameMetaAction(
+        DropAction(PileRef.tableau(0), from: PileRef.tableau(1), cardIndex: 0),
+      ),
+    );
+    final restored = decodeMeta(encodeMeta(meta));
+    expect(restored.present.seenFaceUp, meta.present.seenFaceUp);
+    expect(restored.present.hintLoopStops, meta.present.hintLoopStops);
+    expect(restored.present.hintLoopStops, isNotEmpty);
+  });
+}

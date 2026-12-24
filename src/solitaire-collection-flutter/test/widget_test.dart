@@ -109,9 +109,7 @@ void main() {
     expect(find.text('Undo'), findsNothing);
   });
 
-  testWidgets('Tapping the Spider page dot opens the Spider start stub', (
-    tester,
-  ) async {
+  testWidgets('Tapping the Spider page dot opens Spider start', (tester) async {
     await _pumpApp(tester);
     await tester.tap(find.byKey(const ValueKey('collection-page-1')));
     await tester.pumpAndSettle();
@@ -119,14 +117,14 @@ void main() {
     expect(find.text('Winning deal'), findsOneWidget);
     expect(find.text('Settings'), findsOneWidget);
     expect(find.text('About'), findsOneWidget);
-    expect(find.text('Spider stub — play is not built yet.'), findsOneWidget);
+    expect(find.text('Spider stub — play is not built yet.'), findsNothing);
     await tester.tap(find.byKey(const ValueKey('collection-page-0')));
     await tester.pumpAndSettle();
     expect(find.text('Klondike'), findsOneWidget);
     expect(find.text('Winning deal'), findsOneWidget);
   });
 
-  testWidgets('Swipe to Spider shows the Spider start stub', (tester) async {
+  testWidgets('Swipe to Spider shows Spider start', (tester) async {
     await _pumpApp(tester);
     await tester.fling(find.byType(PageView), const Offset(-400, 0), 1000);
     await tester.pumpAndSettle();
@@ -135,14 +133,39 @@ void main() {
     expect(find.text('Winning deal'), findsOneWidget);
     expect(find.text('Settings'), findsOneWidget);
     expect(find.text('About'), findsOneWidget);
-    expect(find.text('Spider stub — play is not built yet.'), findsOneWidget);
-    await tester.tap(find.text('New Game'));
-    await tester.pump();
-    expect(find.text('Undo'), findsNothing);
-    expect(find.text('Spider stub — play is not built yet.'), findsOneWidget);
+    expect(find.text('Spider stub — play is not built yet.'), findsNothing);
   });
 
-  testWidgets('Spider Settings shows shared toggles and hides Klondike ones', (
+  testWidgets('Spider New Game deals onto the table with chrome', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+    await tester.tap(find.byKey(const ValueKey('collection-page-1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New Game'));
+    await tester.pump();
+    expect(find.text('Undo'), findsOneWidget);
+    expect(find.text('Hint'), findsOneWidget);
+    expect(find.text('Start'), findsOneWidget);
+    expect(find.text('Winning deal'), findsNothing);
+  });
+
+  testWidgets('Spider Start keeps the Game; Resume returns', (tester) async {
+    await _pumpApp(tester);
+    await tester.tap(find.byKey(const ValueKey('collection-page-1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New Game'));
+    await tester.pump();
+    await tester.tap(find.text('Start'));
+    await tester.pump();
+    expect(find.text('Spider'), findsOneWidget);
+    expect(find.text('Resume'), findsOneWidget);
+    await tester.tap(find.text('Resume'));
+    await tester.pump();
+    expect(find.text('Undo'), findsOneWidget);
+  });
+
+  testWidgets('Spider Settings shows suit counts and hides Klondike ones', (
     tester,
   ) async {
     await _pumpApp(tester);
@@ -150,6 +173,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Settings'));
     await tester.pump();
+    expect(find.text('1-suit'), findsOneWidget);
+    expect(find.text('2-suit'), findsOneWidget);
+    expect(find.text('4-suit'), findsOneWidget);
     expect(find.text('Fast Finish'), findsOneWidget);
     expect(find.text('Debug'), findsOneWidget);
     expect(find.text('Draw three'), findsNothing);

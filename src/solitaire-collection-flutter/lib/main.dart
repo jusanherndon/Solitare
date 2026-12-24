@@ -16,6 +16,12 @@ import 'shared/settings_store.dart';
 import 'klondike/adapter.dart';
 import 'host.dart' as host;
 import 'shared/variant.dart';
+import 'spider/adapter.dart';
+import 'spider/deal.dart' as spider_deal;
+import 'spider/history.dart' as spider;
+import 'spider/rules.dart' as spider_rules;
+import 'spider/table.dart';
+import 'spider/winning_deal.dart' as spider_winning;
 import 'ui/chrome/chrome_nav.dart';
 import 'ui/chrome/collection_screen.dart';
 import 'ui/chrome/chrome.dart';
@@ -95,8 +101,11 @@ class CollectionSession extends StatefulWidget {
 class _CollectionSessionState extends State<CollectionSession> {
   _Screen _screen = _Screen.collection;
   int _collectionPage = 0;
+  String _playVariant = klondikeVariantId;
   GameMeta? _saved;
   GameMeta? _table;
+  spider.GameMeta? _spiderSaved;
+  spider.GameMeta? _spiderTable;
   bool _confirm = false;
   bool _confirmWinning = false;
   bool _booted = false;
@@ -106,8 +115,21 @@ class _CollectionSessionState extends State<CollectionSession> {
   bool _wasteOnLeft = false;
   bool _suitOrder = false;
   bool _debug = false;
+  int _spiderSuits = 1;
   String? _debugNotice;
   final _klondike = const KlondikeAdapter();
+  final _spider = const SpiderAdapter();
+
+  bool get _onSpiderPage =>
+      collectionVariants[_collectionPage].id == spiderVariantId;
+
+  bool get _playingSpider => _playVariant == spiderVariantId;
+
+  spider_rules.SuitCount get _suitCount => switch (_spiderSuits) {
+    2 => spider_rules.SuitCount.two,
+    4 => spider_rules.SuitCount.four,
+    _ => spider_rules.SuitCount.one,
+  };
 
   @override
   void initState() {
@@ -117,20 +139,24 @@ class _CollectionSessionState extends State<CollectionSession> {
 
   Future<void> _boot() async {
     GameMeta? saved;
+    spider.GameMeta? spiderSaved;
     var drawThree = false;
     var fastFinish = false;
     var leftHanded = false;
     var wasteOnLeft = false;
     var suitOrder = false;
     var debug = false;
+    var spiderSuits = 1;
     try {
       saved = await widget.store.load(klondikeVariantId);
+      spiderSaved = await widget.store.loadSpider();
       drawThree = await widget.settings.loadDrawThree();
       fastFinish = await widget.settings.loadFastFinish();
       leftHanded = await widget.settings.loadLeftHanded();
       wasteOnLeft = await widget.settings.loadWasteOnLeft();
       suitOrder = await widget.settings.loadSuitOrder();
       debug = await widget.settings.loadDebug();
+      spiderSuits = await widget.settings.loadSpiderSuits();
     } on Object {
       // File stores need dart:io; still open the Collection screen.
     }
@@ -139,12 +165,14 @@ class _CollectionSessionState extends State<CollectionSession> {
       _saved = saved == null
           ? null
           : _klondike.applySuitOrder(saved, suitOrder);
+      _spiderSaved = spiderSaved;
       _drawThree = drawThree;
       _fastFinish = fastFinish;
       _leftHanded = leftHanded;
       _wasteOnLeft = wasteOnLeft;
       _suitOrder = suitOrder;
       _debug = debug;
+      _spiderSuits = spiderSuits;
       _booted = true;
     });
   }
@@ -154,12 +182,28 @@ class _CollectionSessionState extends State<CollectionSession> {
     await widget.store.save(meta, klondikeVariantId);
   }
 
+  Future<void> _persistSpider(spider.GameMeta meta) async {
+    _spiderSaved = meta;
+    await widget.store.saveSpider(meta);
+  }
+
   Future<void> _clearSaved() async {
     _saved = null;
     await widget.store.clear(klondikeVariantId);
   }
 
+  Future<void> _clearSpiderSaved() async {
+    _spiderSaved = null;
+    await widget.store.clearSpider();
+  }
+
   void _dealToTable({bool fromPool = false, int? seed}) {
+    final spiderDeal =
+        _onSpiderPage || (_playingSpider && _screen != _Screen.collection);
+    if (spiderDeal) {
+      _dealSpider(fromPool: fromPool, seed: seed);
+      return;
+    }
     final drawType = _drawThree ? DrawType.drawThree : DrawType.drawOne;
     final used = fromPool
         ? _klondike.winningDealSeed(drawType, widget.winningDealRandom)
@@ -170,7 +214,9 @@ class _CollectionSessionState extends State<CollectionSession> {
       suitOrderedFoundations: _suitOrder,
     );
     setState(() {
+      _playVariant = klondikeVariantId;
       _table = meta;
+      _spiderTable = null;
       _screen = _Screen.table;
       _confirm = false;
       _confirmWinning = false;
@@ -179,13 +225,35 @@ class _CollectionSessionState extends State<CollectionSession> {
     unawaited(_persistUnfinished(meta));
   }
 
+  void _dealSpider({bool fromPool = false, int? seed}) {
+    final used = fromPool
+        ? spider_winning.pickWinningDealSeed(
+            _suitCount,
+            widget.winningDealRandom,
+          )
+        : seed ?? DateTime.now().millisecondsSinceEpoch;
+    final meta = _spider.deal(seed: used, suitCount: _suitCount);
+    setState(() {
+      _playVariant = spiderVariantId;
+      _spiderTable = meta;
+      _table = null;
+      _screen = _Screen.table;
+      _confirm = false;
+      _confirmWinning = false;
+      _debugNotice = null;
+    });
+    unawaited(_persistSpider(meta));
+  }
+
   Future<void> _setDebugNotice(String notice) async {
     if (!mounted) return;
     setState(() => _debugNotice = notice);
   }
 
   Future<void> _copySeed() async {
-    final seed = _table?.present.seed;
+    final seed = _playingSpider
+        ? _spiderTable?.present.seed
+        : _table?.present.seed;
     if (seed == null) {
       await _setDebugNotice('No seed. Deal a Game first.');
       return;
@@ -206,6 +274,16 @@ class _CollectionSessionState extends State<CollectionSession> {
   }
 
   Future<void> _copyGame() async {
+    if (_playingSpider || (_onSpiderPage && _spiderTable == null)) {
+      final table = _spiderTable ?? _spiderSaved;
+      if (table == null) {
+        await _setDebugNotice('No Game to copy.');
+        return;
+      }
+      await Clipboard.setData(ClipboardData(text: _spider.encode(table)));
+      await _setDebugNotice('Copied Game snapshot');
+      return;
+    }
     final table = _table ?? _saved;
     if (table == null) {
       await _setDebugNotice('No Game to copy.');
@@ -223,9 +301,29 @@ class _CollectionSessionState extends State<CollectionSession> {
       return;
     }
     try {
+      if (_onSpiderPage || _playingSpider) {
+        final meta = _spider.decode(raw);
+        setState(() {
+          _playVariant = spiderVariantId;
+          _spiderTable = meta;
+          _table = null;
+          _screen = _spiderPlayScreen(meta);
+          _confirm = false;
+          _confirmWinning = false;
+          _debugNotice = 'Loaded Game';
+        });
+        if (_screen == _Screen.win || _screen == _Screen.loss) {
+          unawaited(_clearSpiderSaved());
+          return;
+        }
+        unawaited(_persistSpider(meta));
+        return;
+      }
       final meta = _klondike.applySuitOrder(_klondike.decode(raw), _suitOrder);
       setState(() {
+        _playVariant = klondikeVariantId;
         _table = meta;
+        _spiderTable = null;
         _screen = _playScreen(meta);
         _confirm = false;
         _confirmWinning = false;
@@ -242,6 +340,23 @@ class _CollectionSessionState extends State<CollectionSession> {
   }
 
   Future<void> _copyMoves() async {
+    if (_playingSpider) {
+      final table = _spiderTable ?? _spiderSaved;
+      if (table == null) {
+        await _setDebugNotice('No Game. Deal one, or load a snapshot.');
+        return;
+      }
+      await Clipboard.setData(
+        ClipboardData(
+          text: spider_deal.debugGameLine(
+            table.present,
+            undos: table.past.length,
+          ),
+        ),
+      );
+      await _setDebugNotice('Copied moves');
+      return;
+    }
     final table = _table ?? _saved;
     if (table == null) {
       await _setDebugNotice('No Game. Deal one, or load a snapshot.');
@@ -260,6 +375,12 @@ class _CollectionSessionState extends State<CollectionSession> {
     if (_klondike.won(meta.present)) return _Screen.win;
     if (_offersFinish(meta)) return _Screen.finish;
     if (_klondike.isLoss(meta.present)) return _Screen.loss;
+    return _Screen.table;
+  }
+
+  _Screen _spiderPlayScreen(spider.GameMeta meta) {
+    if (_spider.won(meta.present)) return _Screen.win;
+    if (_spider.isLoss(meta.present)) return _Screen.loss;
     return _Screen.table;
   }
 
@@ -287,6 +408,32 @@ class _CollectionSessionState extends State<CollectionSession> {
     unawaited(_persistUnfinished(next));
   }
 
+  void _onSpiderAction(spider.MetaAction action) {
+    final current = _spiderTable;
+    if (current == null) return;
+    final next = _spider.reduce(current, action);
+    final screen = _spiderPlayScreen(next);
+    setState(() {
+      _spiderTable = next;
+      _screen = screen;
+    });
+    if (screen == _Screen.win || screen == _Screen.loss) {
+      unawaited(_clearSpiderSaved());
+      return;
+    }
+    unawaited(_persistSpider(next));
+  }
+
+  bool get _wouldDiscard {
+    if (_screen == _Screen.table ||
+        _screen == _Screen.finish ||
+        _screen == _Screen.finishing) {
+      return true;
+    }
+    if (_onSpiderPage) return _spiderSaved != null;
+    return _saved != null;
+  }
+
   void _requestDeal({required bool fromPool, required bool wouldDiscard}) {
     if (wouldDiscard) {
       setState(() {
@@ -298,19 +445,32 @@ class _CollectionSessionState extends State<CollectionSession> {
     _dealToTable(fromPool: fromPool);
   }
 
+  int get _startPage => _playingSpider ? 1 : 0;
+
   ChromeNav _nav(BuildContext context) {
     return ChromeNav(
-      showResume: _saved != null,
+      showResume: _onSpiderPage ? _spiderSaved != null : _saved != null,
       bottomInset: MediaQuery.paddingOf(context).bottom,
       onNewGame: () =>
-          _requestDeal(fromPool: false, wouldDiscard: _saved != null),
+          _requestDeal(fromPool: false, wouldDiscard: _wouldDiscard),
       onWinningDeal: () =>
-          _requestDeal(fromPool: true, wouldDiscard: _saved != null),
+          _requestDeal(fromPool: true, wouldDiscard: _wouldDiscard),
       onResume: () => setState(() {
+        if (_onSpiderPage) {
+          final saved = _spiderSaved;
+          if (saved == null) return;
+          _playVariant = spiderVariantId;
+          _spiderTable = saved;
+          _table = null;
+          _screen = _spiderPlayScreen(saved);
+          return;
+        }
         final saved = _saved;
         if (saved == null) return;
         final table = _klondike.applySuitOrder(saved, _suitOrder);
+        _playVariant = klondikeVariantId;
         _table = table;
+        _spiderTable = null;
         _screen = _playScreen(table);
       }),
       onAbout: () => setState(() => _screen = _Screen.about),
@@ -358,6 +518,12 @@ class _CollectionSessionState extends State<CollectionSession> {
         final saved = _saved;
         if (saved != null) unawaited(_persistUnfinished(saved));
       },
+      spiderSuits: _spiderSuits,
+      onSpiderSuits: (suits) {
+        final next = normalizeSpiderSuits(suits);
+        setState(() => _spiderSuits = next);
+        unawaited(widget.settings.saveSpiderSuits(next));
+      },
       debug: _debug,
       onToggleDebug: () {
         final next = !_debug;
@@ -367,9 +533,16 @@ class _CollectionSessionState extends State<CollectionSession> {
         });
         unawaited(widget.settings.saveDebug(next));
       },
-      debugLine: _table == null
-          ? null
-          : debugGameLine(_table!.present, undos: _table!.past.length),
+      debugLine: _playingSpider
+          ? (_spiderTable == null
+                ? null
+                : spider_deal.debugGameLine(
+                    _spiderTable!.present,
+                    undos: _spiderTable!.past.length,
+                  ))
+          : (_table == null
+                ? null
+                : debugGameLine(_table!.present, undos: _table!.past.length)),
       debugNotice: _debugNotice,
       onCopySeed: () {
         unawaited(_copySeed());
@@ -399,26 +572,40 @@ class _CollectionSessionState extends State<CollectionSession> {
         unawaited(widget.openUrl(host.privacyUrl));
       },
       onWinStart: () {
-        unawaited(_clearSaved());
+        if (_playingSpider) {
+          unawaited(_clearSpiderSaved());
+        } else {
+          unawaited(_clearSaved());
+        }
         setState(() {
           _table = null;
-          _collectionPage = 0;
+          _spiderTable = null;
+          _collectionPage = _startPage;
           _screen = _Screen.collection;
         });
       },
-      onWinNewGame: _dealToTable,
+      onWinNewGame: () => _dealToTable(),
       onWinWinningDeal: () => _dealToTable(fromPool: true),
       onLossStart: () {
-        unawaited(_clearSaved());
+        if (_playingSpider) {
+          unawaited(_clearSpiderSaved());
+        } else {
+          unawaited(_clearSaved());
+        }
         setState(() {
           _table = null;
-          _collectionPage = 0;
+          _spiderTable = null;
+          _collectionPage = _startPage;
           _screen = _Screen.collection;
         });
       },
-      onLossNewGame: _dealToTable,
+      onLossNewGame: () => _dealToTable(),
       onLossWinningDeal: () => _dealToTable(fromPool: true),
       onLossUndo: () {
+        if (_playingSpider) {
+          _onSpiderAction(const spider.UndoMetaAction());
+          return;
+        }
         _onAction(const UndoMetaAction());
       },
       confirmActionLabel: _confirmWinning ? 'Winning deal' : 'New Game',
@@ -439,14 +626,41 @@ class _CollectionSessionState extends State<CollectionSession> {
     }
     final nav = _nav(context);
     final table = _table;
+    final spiderTable = _spiderTable;
+    final showTable =
+        _screen != _Screen.collection &&
+        _screen != _Screen.about &&
+        _screen != _Screen.settings;
     return ColoredBox(
-      color: const Color(0xFF1F6B45),
+      color: _playingSpider ? spiderFelt : const Color(0xFF1F6B45),
       child: Stack(
         children: [
-          if (table != null &&
-              _screen != _Screen.collection &&
-              _screen != _Screen.about &&
-              _screen != _Screen.settings)
+          if (showTable && _playingSpider && spiderTable != null)
+            Stack(
+              children: [
+                SpiderTable(
+                  meta: spiderTable,
+                  playEnabled: _screen == _Screen.table,
+                  debug: _debug,
+                  onAction: _onSpiderAction,
+                  onStart: () {
+                    final m = _spiderTable;
+                    if (m == null) return;
+                    unawaited(_persistSpider(m));
+                    setState(() {
+                      _confirm = false;
+                      _collectionPage = 1;
+                      _screen = _Screen.collection;
+                    });
+                  },
+                  onRequestNewGame: () =>
+                      _requestDeal(fromPool: false, wouldDiscard: true),
+                ),
+                if (_screen == _Screen.win) WinOverlay(nav: nav),
+                if (_screen == _Screen.loss) LossOverlay(nav: nav),
+              ],
+            ),
+          if (showTable && !_playingSpider && table != null)
             Stack(
               children: [
                 KlondikeTable(
@@ -480,7 +694,7 @@ class _CollectionSessionState extends State<CollectionSession> {
             CollectionScreen(
               nav: nav,
               page: _collectionPage,
-              onPage: (i) => _collectionPage = i,
+              onPage: (i) => setState(() => _collectionPage = i),
             ),
           if (_screen == _Screen.about) AboutScreen(nav: nav),
           if (_screen == _Screen.settings) SettingsScreen(nav: nav),

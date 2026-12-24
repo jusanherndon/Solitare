@@ -1,6 +1,6 @@
 # Solitaire Collection
 
-A free, no-account, on-device app for phones that holds solitaire variants. Klondike is the variant you can play. Spider is a stub. This glossary is the language for the spec.
+A free, no-account, on-device app for phones that holds solitaire variants. Klondike and Spider are the variants you can play. This glossary is the language for the spec.
 
 ## Language
 
@@ -9,7 +9,7 @@ A kind of solitaire the app can hold. Klondike and Spider are variants. Draw-one
 _Avoid_: game, mode, ruleset
 
 **Collection screen**:
-The screen the app opens to. Each Variant has its own start page; swipe left or right to move between them. Klondike is playable. Spider is a stub.
+The screen the app opens to. Each Variant has its own start page; swipe left or right to move between them. Klondike and Spider are playable.
 _Avoid_: home, menu, title screen
 
 **Game**:
@@ -49,11 +49,11 @@ The Klondike page on the Collection screen, for starting a Klondike Game. Each V
 _Avoid_: Start screen, home screen, home, menu, title screen
 
 **Spider start**:
-The Spider page on the Collection screen, for starting a Spider Game. Play is not built yet.
+The Spider page on the Collection screen, for starting a Spider Game.
 _Avoid_: Start screen, home screen, home, menu, title screen
 
 **Settings**:
-The screen reached from a Variant start that holds options for the next deal. Shared options are Fast Finish and Debug. Klondike adds Draw-three, Left-handed, Waste on left, and Suit order. Spider will add 1-suit, 2-suit, and 4-suit. Not on the table.
+The screen reached from a Variant start that holds options for the next deal. Shared options are Fast Finish and Debug. Klondike adds Draw-three, Left-handed, Waste on left, and Suit order. Spider adds 1-suit, 2-suit, and 4-suit. Not on the table.
 _Avoid_: options, preferences, settings menu
 
 **Draw-one**:
@@ -81,7 +81,7 @@ A double-tap or double-click that sends a card or run to the play Hint would sho
 _Avoid_: hint, autocomplete, auto-complete
 
 **Hint**:
-A table-chrome control that previews a legal play from face-up cards without making it.
+A table-chrome control that previews a legal play from face-up cards without making it. Spider Hint shows new Tableau plays and hides the reverse of the last play while that card still sits. If every remaining play would repeat a seen face-up table, Hint stops.
 _Avoid_: auto-move, autocomplete, tip, suggest
 
 **Finish**:
