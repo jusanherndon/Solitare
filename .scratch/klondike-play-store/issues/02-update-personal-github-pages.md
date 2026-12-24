@@ -5,7 +5,6 @@ Status: resolved
 Blocked by: 01
 GitHub: (none — was spec `10`)
 
-Moved from [Klondike Solitaire spec](../klondike-solitaire-spec/map.md) `10`.
 Shared with [Update jusanherndon.github.io for the Klondike privacy policy link](../klondike-app-store/issues/02-update-personal-github-pages.md) — one homepage update; claim and resolve both together.
 
 Depends on [Publish the Klondike Solitaire privacy policy on GitHub Pages](issues/01-publish-privacy-policy-pages.md).

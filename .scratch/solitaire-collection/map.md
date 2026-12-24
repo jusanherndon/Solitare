@@ -4,15 +4,15 @@ The app stops being a Klondike-only listing and becomes a collection that can ho
 
 ## Destination
 
-The shape of **Solitaire Collection** and the name on its single store listing are locked in [spec.md](../klondike-solitaire-spec/spec.md) and in the not-yet-published listing and privacy-policy tickets. The app opens on the **Collection screen**. **Klondike start** sits behind Klondike. The store title, the privacy-policy name, and the Collection screen title are **Solitaire Collection**. Privacy facts stay as they are. Klondike rules stay in the store description until another variant ships. This map does not build the Collection screen and does not build Spider.
+The shape of **Solitaire Collection** and the name on its single store listing are locked in `CONTEXT.md` and in the listing and privacy-policy tickets. The app opens on the **Collection screen**. **Klondike start** sits behind Klondike. The store title, the privacy-policy name, and the Collection screen title are **Solitaire Collection**. Privacy facts stay as they are. Klondike rules stay in the store description until another variant ships. This map does not build the Collection screen and does not build Spider.
 
 ## Notes
 
 - Domain: Solitaire Collection. Read `CONTEXT.md`. Use `/grilling` and `/domain-modeling` on tickets.
-- Plan, don't do. Building the **Collection screen** and **Klondike start** in `src/klondike-table-flutter` is a later map, and it has to land before either store listing is submitted.
+- Plan, don't do. Building the **Collection screen** and **Klondike start** in `src/solitaire-collection-flutter` is a later map, and it has to land before either store listing is submitted.
 - Each variant, including Spider, is its own later map.
 - Store enrollment, closed testing, and upload stay on [Post Klondike Solitaire to the App Store](../klondike-app-store/map.md) and [Post Klondike Solitaire to Google Play](../klondike-play-store/map.md). Those maps list this app once, under **Solitaire Collection**.
-- The reverse-DNS id stays on [What bundle ID and application ID does v1 use?](../klondike-play-store/issues/06-store-identifiers.md). It is for this app, not for a Klondike-only package.
+- The reverse-DNS id is `com.solitare.solitaire_collection` ([What bundle ID and application ID does v1 use?](../klondike-play-store/issues/06-store-identifiers.md)). It is for this app, not for a Klondike-only package.
 
 ## Open tickets
 

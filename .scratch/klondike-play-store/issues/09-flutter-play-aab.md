@@ -3,11 +3,11 @@
 Type: research
 Status: resolved
 
-Related: a local debug/sideload APK is already done on [Can we build and install the Klondike table prototype on Android locally?](../klondike-solitaire-spec/issues/06-android-local-prototype-build.md). Play does not accept that APK for new apps.
+Related: a local debug/sideload APK already builds with `flutter build apk` in `src/solitaire-collection-flutter`. Play does not accept that APK for new apps.
 
 ## Question
 
-How do we produce a Play-uploadable **Android App Bundle** of Klondike Solitaire from the Flutter tree (`src/klondike-table-flutter` today, product app later), including the target API level Play requires?
+How do we produce a Play-uploadable **Android App Bundle** of Klondike Solitaire from the Flutter tree (`src/solitaire-collection-flutter` today, product app later), including the target API level Play requires?
 
 Research against Flutter and Google Play primary docs. Cover at least:
 

@@ -13,4 +13,4 @@ Table chrome **Start**, and **Start** on a win or a loss, leave the table today 
 
 Where does that **Start** control land, and how does the player get from **Klondike start** back to the **Collection screen**?
 
-Do not build the screen. Do not add Spider or any other variant. Record the answer in [spec.md](../../klondike-solitaire-spec/spec.md).
+Do not build the screen. Do not add Spider or any other variant. Record the answer on this ticket.

@@ -4,7 +4,7 @@ Type: task
 Status: open
 Blocked by: 04, 05, 06
 
-HITL for Apple Account / Transporter sign-in. Needs a Mac with Xcode (same machine as spec [Can we build and install the Klondike table prototype on iOS locally?](../klondike-solitaire-spec/issues/07-ios-local-prototype-build.md)).
+HITL for Apple Account / Transporter sign-in. Needs a Mac with Xcode.
 
 Depends on [How do we produce a store-signed iOS build from this Flutter project?](issues/07-flutter-ios-store-build.md). Path: `docs/research/flutter-ios-store-build.md`.
 

@@ -23,6 +23,6 @@ Open http://localhost:8082/?variant=A
 Recapture from the current table:
 
 ```bash
-cd src/klondike-table-flutter
+cd src/solitaire-collection-flutter
 flutter test tool/listing_shots.dart
 ```

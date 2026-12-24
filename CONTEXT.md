@@ -1,63 +1,83 @@
 # Solitaire Collection
 
-A free, no-account, on-device app for phones that holds solitaire variants. Klondike is the variant you can play. This glossary is the language for the spec.
+A free, no-account, on-device app for phones that holds solitaire variants. Klondike is the variant you can play. Spider is a stub. This glossary is the language for the spec.
 
 ## Language
 
 **Variant**:
-A kind of solitaire the app can hold. Klondike is a variant. Draw-one and draw-three are types of a Klondike Game, not variants.
+A kind of solitaire the app can hold. Klondike and Spider are variants. Draw-one and draw-three are types of a Klondike Game, not variants. 1-suit, 2-suit, and 4-suit are types of a Spider Game, not variants.
 _Avoid_: game, mode, ruleset
 
 **Collection screen**:
-The screen the app opens to, titled Solitaire Collection. It lists the variants the player can start. Klondike is the only one.
-_Avoid_: home, menu, title screen, start screen
+The screen the app opens to. Each Variant has its own start page; swipe left or right to move between them. Klondike is playable. Spider is a stub.
+_Avoid_: home, menu, title screen
 
 **Game**:
-One deal of Klondike: Stock, Waste, four Foundations, and seven Tableau piles, from the opening layout until New Game, a win, or a loss.
+One deal of a Variant, from the opening layout until New Game, a win, or a loss. A Klondike Game has Stock, Waste, four Foundations, and seven Tableau piles. A Spider Game has Stock, ten Tableau piles, and eight completed runs.
 _Avoid_: round, session, match
 
 **Stock**:
-The face-down draw pile.
+The face-down pile a Variant deals from during play. In Klondike a Stock tap draws onto the Waste. In Spider a Stock tap deals one card onto every Tableau pile.
 _Avoid_: deck, draw pile
 
 **Waste**:
-The face-up pile that receives cards drawn from the Stock.
+The Klondike face-up pile that receives cards drawn from the Stock.
 _Avoid_: discard, talon
 
 **Foundation**:
-One of four build piles, Ace through King of a single suit.
+One of four Klondike build piles, Ace through King of a single suit.
 _Avoid_: home, suit pile
 
 **Tableau**:
-The seven columns where cards build down in alternating color.
+The columns where a Variant builds. Klondike has seven columns that build down in alternating color. Spider has ten columns that build down regardless of suit.
 _Avoid_: cascade, column (as the pile name)
 
+**Completed run**:
+A Spider King-to-Ace sequence of one suit that leaves the Tableau. Eight completed runs win a Spider Game.
+_Avoid_: foundation, suit pile, finished stack
+
 **Undo**:
-Reversal of the last successful move, draw, Stock recycle, or auto-move in the current Game. Selection-only taps are not Undo.
+Reversal of the last successful move, draw, Stock deal, Stock recycle, or auto-move in the current Game. Selection-only taps are not Undo.
 _Avoid_: rewind, back
 
 **Resume**:
-Restoring an unfinished Game, including the Undo stack, from the Klondike start. Selection and in-progress drag are not part of Resume. A win or a loss is not unfinished — Resume does not apply.
+Restoring an unfinished Game, including the Undo stack, from that Variant's start page. Selection and in-progress drag are not part of Resume. A win or a loss is not unfinished — Resume does not apply. Each Variant keeps its own unfinished Game.
 _Avoid_: save, checkpoint, continue (as the feature name)
 
 **Klondike start**:
-The screen for starting a Klondike Game, reached from the Collection screen. Each variant has its own start screen. This one is only Klondike’s.
+The Klondike page on the Collection screen, for starting a Klondike Game. Each Variant has its own start page.
+_Avoid_: Start screen, home screen, home, menu, title screen
+
+**Spider start**:
+The Spider page on the Collection screen, for starting a Spider Game. Play is not built yet.
 _Avoid_: Start screen, home screen, home, menu, title screen
 
 **Settings**:
-The screen reached from the Klondike start that holds options for the next deal. Not on the table.
+The screen reached from a Variant start that holds options for the next deal. Shared options are Fast Finish and Debug. Klondike adds Draw-three, Left-handed, Waste on left, and Suit order. Spider will add 1-suit, 2-suit, and 4-suit. Not on the table.
 _Avoid_: options, preferences, settings menu
 
 **Draw-one**:
-A Game type whose Stock tap turns one card onto the Waste.
+A Klondike Game type whose Stock tap turns one card onto the Waste.
 _Avoid_: draw 1, single draw
 
 **Draw-three**:
-A Game type whose Stock tap turns up to three cards onto the Waste, fanned face-up. Only the Waste top is playable.
+A Klondike Game type whose Stock tap turns up to three cards onto the Waste, fanned face-up. Only the Waste top is playable.
 _Avoid_: draw 3, 3-card draw, hard mode (as the type name)
 
+**1-suit**:
+A Spider Game type that uses one suit.
+_Avoid_: easy spider, single suit (as the type name)
+
+**2-suit**:
+A Spider Game type that uses two suits.
+_Avoid_: medium spider
+
+**4-suit**:
+A Spider Game type that uses four suits.
+_Avoid_: hard spider, four suit (as the type name)
+
 **Auto-move**:
-A double-tap or double-click that sends a card to a Foundation if legal, otherwise onto Tableau when that play is one Hint would show. Cards do not fly by themselves.
+A double-tap or double-click that sends a card or run to the play Hint would show. Cards do not fly by themselves.
 _Avoid_: hint, autocomplete, auto-complete
 
 **Hint**:
@@ -65,17 +85,17 @@ A table-chrome control that previews a legal play from face-up cards without mak
 _Avoid_: auto-move, autocomplete, tip, suggest
 
 **Finish**:
-A mid-Game overlay that offers to complete a win onto the Foundations when only Foundation plays remain.
+A mid-Game overlay that offers to complete a win when only completing plays remain. In Klondike those plays go onto the Foundations.
 _Avoid_: autocomplete, auto-complete, auto-win
 
 **Win**:
-A Game with all four Foundations complete, Ace through King of each suit.
+A finished Game. A Klondike Win has all four Foundations complete, Ace through King of each suit. A Spider Win has eight completed runs.
 _Avoid_: victory, clear
 
 **Winning deal**:
-An opening layout from which at least one sequence of legal plays reaches a win under a given draw type (draw-one or draw-three). A layout that can be finished draw-one is not thereby a winning deal for draw-three. The player can still lose.
+An opening layout from which at least one sequence of legal plays reaches a win under a given Game type. A Klondike layout that can be finished draw-one is not thereby a winning deal for draw-three. A Spider layout is a winning deal only for its suit count. The player can still lose.
 _Avoid_: guaranteed win (as in the player cannot lose), solvable seed, winning Game
 
 **Loss**:
-A Game that is not a win: no active Hint (a new play Hint would show — a reverse-stop does not count while Hint hides it; Hint still shows that reverse, or a last-resort Tableau-run rehome or Foundation pull other than an Ace-down when draw or recycle cannot help **and** that play exposes a face-down card, makes Stock or Waste playable, or unlocks a new greedy Hint), and no Stock or Waste card that draw or recycle can turn up as the Waste top and play onto the current Tableau or a Foundation. A buried draw-three card the stride never turns up does not block a loss. Repeats of a seen face-up table do not block a loss. King-empty hops, Foundation Ace-downs, and last-resort churn that cannot uncover a follow-up do not block a loss.
+A Game that is not a win and has no remaining useful play. In Klondike that means no active Hint (a new play Hint would show — a reverse-stop does not count while Hint hides it; Hint still shows that reverse, or a last-resort Tableau-run rehome or Foundation pull other than an Ace-down when draw or recycle cannot help **and** that play exposes a face-down card, makes Stock or Waste playable, or unlocks a new greedy Hint), and no Stock or Waste card that draw or recycle can turn up as the Waste top and play onto the current Tableau or a Foundation. A buried draw-three card the stride never turns up does not block a loss. Repeats of a seen face-up table do not block a loss. King-empty hops, Foundation Ace-downs, and last-resort churn that cannot uncover a follow-up do not block a loss. In Spider a Loss is no legal Tableau move and no legal Stock deal.
 _Avoid_: stuck, fail, game over (as the outcome name)

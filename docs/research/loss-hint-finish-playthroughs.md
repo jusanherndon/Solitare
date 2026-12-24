@@ -1,11 +1,11 @@
 # Hint, Loss, and Finish playthroughs
 
-**Bot:** `src/klondike-table-flutter/tool/probe_playthroughs.dart`  
-**Library:** `lib/game/playthrough_probe.dart` (follows the first **new** Hint, else taps Stock; taps **Finish** when the overlay would appear)  
+**Bot:** `src/solitaire-collection-flutter/tool/probe_playthroughs.dart`  
+**Library:** `lib/klondike/playthrough_probe.dart` (follows the first **new** Hint, else taps Stock; taps **Finish** when the overlay would appear)  
 **Run:**
 
 ```bash
-cd src/klondike-table-flutter
+cd src/solitaire-collection-flutter
 dart run tool/probe_playthroughs.dart --games 2000
 dart run tool/probe_playthroughs.dart --three --games 2000
 dart run tool/probe_playthroughs.dart --seed 17
@@ -13,7 +13,7 @@ dart run tool/probe_playthroughs.dart --seed 17
 
 **Sample:** 2000 draw-one deals (seeds 1–2000) and 2000 draw-three deals, 2026-09-19. The bot is greedy Hint-follow, not a perfect solver — numbers are “what a Hint-using player plus the overlays would hit,” not true solvability.
 
-Sources: `lib/game/hint.dart`, `lib/game/loss.dart`, `lib/game/finish.dart`, spec in `.scratch/klondike-solitaire-spec/spec.md`, glossary in `CONTEXT.md`.
+Sources: `lib/klondike/hint.dart`, `lib/klondike/loss.dart`, `lib/klondike/finish.dart`, glossary in `CONTEXT.md`.
 
 ---
 
@@ -88,7 +88,7 @@ So **You lost.** is last-resort relative to *Hint’s useful list*, not relative
 
 ### 7. Draw-three: buried playable card, no overlay, no progress
 
-1631 games in the 2026-09-19 sample. Loss peeked every Stock/Waste card, so **You lost.** never opened. Owner later locked the opposite: walk draw and recycle, and if no Waste top that pass can play, it is a **loss**. Implemented in `lib/game/loss.dart`.
+1631 games in the 2026-09-19 sample. Loss peeked every Stock/Waste card, so **You lost.** never opened. Owner later locked the opposite: walk draw and recycle, and if no Waste top that pass can play, it is a **loss**. Implemented in `lib/klondike/loss.dart`.
 
 ---
 
