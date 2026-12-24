@@ -81,7 +81,7 @@ A double-tap or double-click that sends a card or run to the play Hint would sho
 _Avoid_: hint, autocomplete, auto-complete
 
 **Hint**:
-A table-chrome control that previews a legal play from face-up cards without making it. Spider Hint shows new Tableau plays and hides the reverse of the last play while that card still sits. Spider Hint also skips a same-suit run already sitting on its parent when the destination is another card of that same rank. If every remaining play would repeat a seen face-up table, Hint stops.
+A table-chrome control that previews a legal play from face-up cards without making it. Spider Hint shows new Tableau plays and hides the reverse of the last play while that card still sits. Spider Hint also skips a same-suit run already sitting on its parent when the destination is another card of that same rank. If Stock can deal and every remaining play is a mixed-suit shuffle that does not uncover, finish a run, or build in suit, Hint stops so the player can ask for more cards. If every remaining play would repeat a seen face-up table, Hint stops.
 _Avoid_: auto-move, autocomplete, tip, suggest
 
 **Finish**:

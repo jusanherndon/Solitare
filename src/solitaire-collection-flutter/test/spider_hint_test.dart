@@ -209,6 +209,63 @@ void main() {
     );
   });
 
+  test('Hint stops so Stock can deal while a King-to-Ace run waits', () {
+    final state = board(
+      suitCount: SuitCount.two,
+      stock: [
+        for (var i = 0; i < 10; i++) c('spades', 1, faceUp: false, id: 's$i'),
+      ],
+      tableau: [
+        [
+          c('spades', 13, id: 'ks'),
+          c('spades', 12, id: 'qs'),
+          c('spades', 11, id: 'js'),
+        ],
+        [c('spades', 8, id: '8s')],
+        [c('hearts', 10, id: '10h')],
+        [c('spades', 5, id: '5s')],
+        [c('hearts', 6, id: '6h')],
+        [c('spades', 2, id: '2s')],
+        [c('hearts', 4, id: '4h')],
+        [c('hearts', 1, id: 'ah')],
+        [c('spades', 13, id: 'k2s')],
+        [c('hearts', 13, id: 'kh')],
+      ],
+    );
+    expect(canDealStock(state), isTrue);
+    expect(
+      legalHintPlays(state).any(
+        (play) =>
+            play.from.sameAs(PileRef.tableau(2)) &&
+            play.onto.sameAs(PileRef.tableau(0)),
+      ),
+      isTrue,
+    );
+    expect(hintCycle(state), isEmpty);
+  });
+
+  test('Hint still shows a same-suit build while Stock can deal', () {
+    final state = board(
+      stock: [
+        for (var i = 0; i < 10; i++) c('spades', 1, faceUp: false, id: 's$i'),
+      ],
+      tableau: [
+        [c('spades', 6, id: '6s')],
+        [c('spades', 5, id: '5s')],
+        for (var i = 2; i < 10; i++) [c('spades', 13, id: 'k$i')],
+      ],
+    );
+    expect(canDealStock(state), isTrue);
+    expect(
+      hintCycle(state).any(
+        (play) =>
+            play.from.sameAs(PileRef.tableau(1)) &&
+            play.onto.sameAs(PileRef.tableau(0)),
+      ),
+      isTrue,
+    );
+  });
+
   test('Hint loop-stop metadata survives a Spider snapshot', () {
     var meta = GameMeta(
       present: board(
