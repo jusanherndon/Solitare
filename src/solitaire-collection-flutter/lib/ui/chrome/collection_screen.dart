@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../klondike/deal.dart';
 import '../../klondike/rules.dart';
+import '../../shared/ui/board_metrics.dart';
 import '../../shared/ui/card_view.dart';
 import '../../shared/variant.dart';
 import 'about_copy.dart';
@@ -359,68 +360,92 @@ class _SpiderBoardBackdrop extends StatelessWidget {
       opacity: 0.42,
       child: Padding(
         padding: EdgeInsets.fromLTRB(
-          10,
-          MediaQuery.paddingOf(context).top + 28,
-          10,
+          2,
+          MediaQuery.paddingOf(context).top + 22,
+          2,
           8,
         ),
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final layout = _BoardLayout.forWidth(
-              constraints.maxWidth,
+            final metrics = computeBoardMetrics(
+              size: Size(constraints.maxWidth, constraints.maxHeight),
+              padding: EdgeInsets.zero,
+              fontScale: 1,
+              touch: true,
               columns: 10,
+              fanSlots: 5,
             );
-            return FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.topCenter,
-              child: SizedBox(
-                width: constraints.maxWidth,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      children: [
-                        for (var i = 0; i < 8; i++) ...[
-                          if (i > 0) SizedBox(width: layout.gap),
-                          _card(null, layout),
-                        ],
-                        const Spacer(),
-                        SizedBox(
-                          width: layout.cardW + 16,
-                          height: layout.cardH,
-                          child: Stack(
-                            children: [
-                              for (var i = 0; i < 5; i++)
-                                Positioned(
-                                  left: i * 4.0,
-                                  child: _card(
-                                    PlayingCard(
-                                      id: 'spider-stock-$i',
-                                      suit: 'spades',
-                                      rank: 1,
-                                      faceUp: false,
-                                    ),
-                                    layout,
+            final card = CardSize(metrics.cardW, metrics.cardH);
+            final runW = math.max(22.0, metrics.cardW * 0.78);
+            final runH = runW * cardRatio;
+            final runGap = 3.0;
+            final stockStep = math.max(3.0, metrics.cardW * 0.12);
+            final topH = metrics.cardH;
+            final fanAvail = math.max(
+              metrics.cardH,
+              constraints.maxHeight - topH - metrics.gap * 2,
+            );
+            final fan = math.max(
+              8.0,
+              math.min(metrics.cardH * 0.42, (fanAvail - metrics.cardH) / 5),
+            );
+            return Column(
+              children: [
+                SizedBox(
+                  height: topH,
+                  child: Row(
+                    children: [
+                      for (var i = 0; i < 8; i++) ...[
+                        if (i > 0) SizedBox(width: runGap),
+                        CardView(size: CardSize(runW, runH)),
+                      ],
+                      const Spacer(),
+                      SizedBox(
+                        width: metrics.cardW + stockStep * 4,
+                        height: metrics.cardH,
+                        child: Stack(
+                          children: [
+                            for (var i = 0; i < 5; i++)
+                              Positioned(
+                                left: i * stockStep,
+                                child: CardView(
+                                  card: PlayingCard(
+                                    id: 'spider-stock-$i',
+                                    suit: 'spades',
+                                    rank: 1,
+                                    faceUp: false,
                                   ),
+                                  size: card,
                                 ),
-                            ],
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(height: metrics.gap * 2),
+                Expanded(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (var i = 0; i < tableau.length; i++) ...[
+                        if (i > 0) SizedBox(width: metrics.gap),
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.topCenter,
+                            child: _SpiderPileFan(
+                              cards: tableau[i],
+                              size: card,
+                              fan: fan,
+                            ),
                           ),
                         ),
                       ],
-                    ),
-                    SizedBox(height: layout.gap * 2),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        for (var i = 0; i < tableau.length; i++) ...[
-                          if (i > 0) SizedBox(width: layout.gap),
-                          _PileFan(cards: tableau[i], layout: layout),
-                        ],
-                      ],
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
+              ],
             );
           },
         ),
@@ -461,6 +486,39 @@ class _BoardLayout {
   final double fan;
 
   CardSize get size => CardSize(cardW, cardH);
+}
+
+class _SpiderPileFan extends StatelessWidget {
+  const _SpiderPileFan({
+    required this.cards,
+    required this.size,
+    required this.fan,
+  });
+
+  final List<PlayingCard> cards;
+  final CardSize size;
+  final double fan;
+
+  @override
+  Widget build(BuildContext context) {
+    if (cards.isEmpty) {
+      return CardView(size: size);
+    }
+    final height = size.height + fan * (cards.length - 1);
+    return SizedBox(
+      width: size.width,
+      height: height,
+      child: Stack(
+        children: [
+          for (var i = 0; i < cards.length; i++)
+            Positioned(
+              top: i * fan,
+              child: CardView(card: cards[i], size: size),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 class _PileFan extends StatelessWidget {

@@ -90,8 +90,8 @@ BoardMetrics computeBoardMetrics({
       ? 128.0
       : math.min(120.0, math.max(92.0, short * 0.1)).roundToDouble();
 
-  final pad = touch ? 6.0 : 12.0;
-  final gap = columns >= 10 ? (touch ? 3.0 : 5.0) : (touch ? 4.0 : 8.0);
+  final pad = columns >= 10 ? (touch ? 2.0 : 6.0) : (touch ? 6.0 : 12.0);
+  final gap = columns >= 10 ? (touch ? 2.0 : 4.0) : (touch ? 4.0 : 8.0);
   final gaps = math.max(0, columns - 1);
   final chromeH =
       insets.top +
