@@ -26,7 +26,17 @@ void main() {
   runApp(KlondikePrototypeApp());
 }
 
-enum _Screen { start, about, settings, table, finish, finishing, win, loss }
+enum _Screen {
+  collection,
+  start,
+  about,
+  settings,
+  table,
+  finish,
+  finishing,
+  win,
+  loss,
+}
 
 class KlondikePrototypeApp extends StatelessWidget {
   KlondikePrototypeApp({
@@ -85,7 +95,7 @@ class KlondikeSession extends StatefulWidget {
 }
 
 class _KlondikeSessionState extends State<KlondikeSession> {
-  _Screen _screen = _Screen.start;
+  _Screen _screen = _Screen.collection;
   GameMeta? _saved;
   GameMeta? _table;
   bool _confirm = false;
@@ -106,13 +116,24 @@ class _KlondikeSessionState extends State<KlondikeSession> {
   }
 
   Future<void> _boot() async {
-    final saved = await widget.store.load();
-    final drawThree = await widget.settings.loadDrawThree();
-    final fastFinish = await widget.settings.loadFastFinish();
-    final leftHanded = await widget.settings.loadLeftHanded();
-    final wasteOnLeft = await widget.settings.loadWasteOnLeft();
-    final suitOrder = await widget.settings.loadSuitOrder();
-    final debug = await widget.settings.loadDebug();
+    GameMeta? saved;
+    var drawThree = false;
+    var fastFinish = false;
+    var leftHanded = false;
+    var wasteOnLeft = false;
+    var suitOrder = false;
+    var debug = false;
+    try {
+      saved = await widget.store.load();
+      drawThree = await widget.settings.loadDrawThree();
+      fastFinish = await widget.settings.loadFastFinish();
+      leftHanded = await widget.settings.loadLeftHanded();
+      wasteOnLeft = await widget.settings.loadWasteOnLeft();
+      suitOrder = await widget.settings.loadSuitOrder();
+      debug = await widget.settings.loadDebug();
+    } on Object {
+      // File stores need dart:io; still open the Collection screen.
+    }
     if (!mounted) return;
     setState(() {
       _saved = saved == null
@@ -279,6 +300,8 @@ class _KlondikeSessionState extends State<KlondikeSession> {
     return ChromeNav(
       showResume: _saved != null,
       bottomInset: MediaQuery.paddingOf(context).bottom,
+      onOpenKlondike: () => setState(() => _screen = _Screen.start),
+      onBackToCollection: () => setState(() => _screen = _Screen.collection),
       onNewGame: () =>
           _requestDeal(fromPool: false, wouldDiscard: _saved != null),
       onWinningDeal: () =>
@@ -416,6 +439,7 @@ class _KlondikeSessionState extends State<KlondikeSession> {
       child: Stack(
         children: [
           if (table != null &&
+              _screen != _Screen.collection &&
               _screen != _Screen.start &&
               _screen != _Screen.about &&
               _screen != _Screen.settings)
@@ -447,6 +471,7 @@ class _KlondikeSessionState extends State<KlondikeSession> {
                 if (_screen == _Screen.loss) VariantALoss(nav: nav),
               ],
             ),
+          if (_screen == _Screen.collection) VariantACollection(nav: nav),
           if (_screen == _Screen.start) VariantAStart(nav: nav),
           if (_screen == _Screen.about) VariantAAbout(nav: nav),
           if (_screen == _Screen.settings) VariantASettings(nav: nav),

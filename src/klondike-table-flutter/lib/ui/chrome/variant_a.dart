@@ -11,24 +11,32 @@ import 'fx.dart';
 const _felt = Color(0xFF1F6B45);
 const _cream = Color(0xFFF7F3EA);
 
+class VariantACollection extends StatelessWidget {
+  const VariantACollection({super.key, required this.nav});
+  final ChromeNav nav;
+
+  @override
+  Widget build(BuildContext context) {
+    return _FeltBanner(
+      nav: nav,
+      title: collectionTitle,
+      actions: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _BannerBtn('Klondike', filled: true, onTap: nav.onOpenKlondike),
+        ],
+      ),
+    );
+  }
+}
+
 class VariantAStart extends StatelessWidget {
   const VariantAStart({super.key, required this.nav});
   final ChromeNav nav;
 
   @override
   Widget build(BuildContext context) {
-    final wide =
-        MediaQuery.sizeOf(context).width > MediaQuery.sizeOf(context).height;
-    final title = Text(
-      aboutAppName,
-      textAlign: wide ? TextAlign.left : TextAlign.center,
-      style: const TextStyle(
-        color: _cream,
-        fontSize: 32,
-        fontWeight: FontWeight.w800,
-        height: 1.1,
-      ),
-    );
     final actions = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -53,28 +61,96 @@ class VariantAStart extends StatelessWidget {
       child: Padding(
         padding: EdgeInsets.fromLTRB(
           28,
+          MediaQuery.paddingOf(context).top + 12,
+          28,
+          nav.bottomInset + 16,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                _BannerBtn('Collection', onTap: nav.onBackToCollection),
+              ],
+            ),
+            Expanded(
+              child: _FeltBannerBody(
+                title: klondikeStartTitle,
+                actions: actions,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FeltBanner extends StatelessWidget {
+  const _FeltBanner({
+    required this.nav,
+    required this.title,
+    required this.actions,
+  });
+
+  final ChromeNav nav;
+  final String title;
+  final Widget actions;
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: _felt,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          28,
           MediaQuery.paddingOf(context).top + 24,
           28,
           nav.bottomInset + 16,
         ),
-        child: wide
-            ? Row(
-                children: [
-                  Expanded(child: title),
-                  const SizedBox(width: 24),
-                  SizedBox(width: 280, child: actions),
-                ],
-              )
-            : Column(
-                children: [
-                  const Spacer(),
-                  title,
-                  const Spacer(),
-                  actions,
-                  const Spacer(),
-                ],
-              ),
+        child: _FeltBannerBody(title: title, actions: actions),
       ),
+    );
+  }
+}
+
+class _FeltBannerBody extends StatelessWidget {
+  const _FeltBannerBody({required this.title, required this.actions});
+
+  final String title;
+  final Widget actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final wide =
+        MediaQuery.sizeOf(context).width > MediaQuery.sizeOf(context).height;
+    final titleText = Text(
+      title,
+      textAlign: wide ? TextAlign.left : TextAlign.center,
+      style: const TextStyle(
+        color: _cream,
+        fontSize: 32,
+        fontWeight: FontWeight.w800,
+        height: 1.1,
+      ),
+    );
+    if (wide) {
+      return Row(
+        children: [
+          Expanded(child: titleText),
+          const SizedBox(width: 24),
+          SizedBox(width: 280, child: actions),
+        ],
+      );
+    }
+    return Column(
+      children: [
+        const Spacer(),
+        titleText,
+        const Spacer(),
+        actions,
+        const Spacer(),
+      ],
     );
   }
 }

@@ -2,6 +2,8 @@
 library;
 
 const aboutAppName = 'Klondike Solitaire';
+const collectionTitle = 'Solitaire Collection';
+const klondikeStartTitle = 'Klondike';
 const aboutPublisher = 'Justin Herndon';
 const aboutVersion = 'Version 0.0.0';
 const aboutSupport = 'jherndon111@gmail.com';
