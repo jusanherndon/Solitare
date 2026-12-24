@@ -145,6 +145,70 @@ void main() {
     }
   });
 
+  test('Hint does not hop an Ace from one Two of Spades to another', () {
+    final state = board(
+      tableau: [
+        [c('spades', 2, id: '2a'), c('spades', 1, id: 'as')],
+        [c('spades', 2, id: '2b')],
+        [c('spades', 7, id: '7s')],
+        ...emptyTableau().skip(3),
+      ],
+    );
+    expect(
+      hintCycle(state).any(
+        (play) =>
+            play.from.sameAs(PileRef.tableau(0)) &&
+            play.onto.sameAs(PileRef.tableau(1)) &&
+            play.cardIndex == 1,
+      ),
+      isFalse,
+    );
+  });
+
+  test('Hint still builds an Ace onto a same-suit Two', () {
+    final state = board(
+      suitCount: SuitCount.two,
+      tableau: [
+        [c('hearts', 2, id: '2h'), c('spades', 1, id: 'as')],
+        [c('spades', 2, id: '2s')],
+        ...emptyTableau().skip(2),
+      ],
+    );
+    expect(
+      hintCycle(state).any(
+        (play) =>
+            play.from.sameAs(PileRef.tableau(0)) &&
+            play.onto.sameAs(PileRef.tableau(1)) &&
+            play.cardIndex == 1,
+      ),
+      isTrue,
+    );
+  });
+
+  test('Hint still moves a same-suit run off a face-down card', () {
+    final state = board(
+      tableau: [
+        [
+          c('spades', 5, faceUp: false, id: '5s'),
+          c('spades', 3, id: '3a'),
+          c('spades', 2, id: '2a'),
+          c('spades', 1, id: 'as'),
+        ],
+        [c('spades', 4, id: '4s')],
+        ...emptyTableau().skip(2),
+      ],
+    );
+    expect(
+      hintCycle(state).any(
+        (play) =>
+            play.from.sameAs(PileRef.tableau(0)) &&
+            play.onto.sameAs(PileRef.tableau(1)) &&
+            play.cardIndex == 1,
+      ),
+      isTrue,
+    );
+  });
+
   test('Hint loop-stop metadata survives a Spider snapshot', () {
     var meta = GameMeta(
       present: board(

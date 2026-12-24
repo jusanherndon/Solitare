@@ -39,6 +39,23 @@ bool _wholePileToEmpty(GameState state, HintPlay play) {
   return play.cardIndex == 0;
 }
 
+/// A run already sitting on a same-suit parent, moved onto another card of
+/// that same rank. Ace from 2♠ to 2♠ does not change the suit build.
+bool _sameSuitRehome(GameState state, HintPlay play) {
+  if (play.cardIndex == 0) return false;
+  if (play.onto.area != PileArea.tableau) return false;
+  final pile = state.tableau[play.from.index];
+  if (play.cardIndex >= pile.length) return false;
+  final parent = pile[play.cardIndex - 1];
+  final moving = pile[play.cardIndex];
+  if (!parent.faceUp) return false;
+  if (parent.suit != moving.suit) return false;
+  if (parent.rank != moving.rank + 1) return false;
+  final dest = state.tableau[play.onto.index];
+  if (dest.isEmpty) return false;
+  return dest.last.rank == parent.rank;
+}
+
 bool _sameSuitBuild(GameState state, HintPlay play) {
   final dest = state.tableau[play.onto.index];
   if (dest.isEmpty) return false;
@@ -109,6 +126,7 @@ List<HintPlay> legalHintPlays(GameState state) {
         );
         if (!canMoveOnto(moving, play.onto, state)) continue;
         if (_wholePileToEmpty(state, play)) continue;
+        if (_sameSuitRehome(state, play)) continue;
         plays.add(play);
       }
     }
