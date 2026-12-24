@@ -9,6 +9,7 @@ import '../../klondike/deal.dart';
 import '../../klondike/rules.dart';
 import '../../shared/ui/board_metrics.dart';
 import '../../shared/ui/card_view.dart';
+import '../../shared/ui/table_shell.dart';
 import '../../shared/variant.dart';
 import 'about_copy.dart';
 import 'chrome_nav.dart';
@@ -356,98 +357,83 @@ class _SpiderBoardBackdrop extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tableau = _spiderTableau();
+    final media = MediaQuery.of(context);
+    final metrics = computeBoardMetrics(
+      size: media.size,
+      padding: media.padding,
+      fontScale: media.textScaler.scale(1),
+      touch: coarsePointer(),
+      columns: 10,
+      chromeBottom: tableDockReserve,
+    );
+    final card = CardSize(metrics.cardW, metrics.cardH);
+    final stockStep = math.max(3.0, metrics.cardW * 0.12);
     return Opacity(
-      opacity: 0.42,
+      opacity: 0.68,
       child: Padding(
         padding: EdgeInsets.fromLTRB(
-          2,
-          MediaQuery.paddingOf(context).top + 22,
-          2,
-          8,
+          metrics.pad + metrics.insets.left,
+          metrics.insets.top + 8,
+          metrics.pad + metrics.insets.right,
+          metrics.insets.bottom + 12 + tableDockReserve,
         ),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final metrics = computeBoardMetrics(
-              size: Size(constraints.maxWidth, constraints.maxHeight),
-              padding: EdgeInsets.zero,
-              fontScale: 1,
-              touch: true,
-              columns: 10,
-              fanSlots: 5,
-            );
-            final card = CardSize(metrics.cardW, metrics.cardH);
-            final runW = math.max(22.0, metrics.cardW * 0.78);
-            final runH = runW * cardRatio;
-            final runGap = 3.0;
-            final stockStep = math.max(3.0, metrics.cardW * 0.12);
-            final topH = metrics.cardH;
-            final fanAvail = math.max(
-              metrics.cardH,
-              constraints.maxHeight - topH - metrics.gap * 2,
-            );
-            final fan = math.max(
-              8.0,
-              math.min(metrics.cardH * 0.42, (fanAvail - metrics.cardH) / 5),
-            );
-            return Column(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: metrics.boardMax),
+            child: Column(
               children: [
-                SizedBox(
-                  height: topH,
-                  child: Row(
-                    children: [
-                      for (var i = 0; i < 8; i++) ...[
-                        if (i > 0) SizedBox(width: runGap),
-                        CardView(size: CardSize(runW, runH)),
-                      ],
-                      const Spacer(),
-                      SizedBox(
-                        width: metrics.cardW + stockStep * 4,
-                        height: metrics.cardH,
-                        child: Stack(
-                          children: [
-                            for (var i = 0; i < 5; i++)
-                              Positioned(
-                                left: i * stockStep,
-                                child: CardView(
-                                  card: PlayingCard(
-                                    id: 'spider-stock-$i',
-                                    suit: 'spades',
-                                    rank: 1,
-                                    faceUp: false,
-                                  ),
-                                  size: card,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
+                Row(
+                  children: [
+                    for (var i = 0; i < 8; i++) ...[
+                      if (i > 0) SizedBox(width: metrics.gap),
+                      CardView(size: card),
                     ],
-                  ),
+                    const Spacer(),
+                    SizedBox(
+                      width: metrics.cardW + stockStep * 4,
+                      height: metrics.cardH,
+                      child: Stack(
+                        children: [
+                          for (var i = 0; i < 5; i++)
+                            Positioned(
+                              left: i * stockStep,
+                              child: CardView(
+                                card: PlayingCard(
+                                  id: 'spider-stock-$i',
+                                  suit: 'spades',
+                                  rank: 1,
+                                  faceUp: false,
+                                ),
+                                size: card,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-                SizedBox(height: metrics.gap * 2),
+                SizedBox(height: metrics.landscape ? 12 : 16),
                 Expanded(
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      for (var i = 0; i < tableau.length; i++) ...[
-                        if (i > 0) SizedBox(width: metrics.gap),
+                      for (var i = 0; i < tableau.length; i++)
                         Expanded(
                           child: Align(
                             alignment: Alignment.topCenter,
                             child: _SpiderPileFan(
                               cards: tableau[i],
                               size: card,
-                              fan: fan,
+                              fan: metrics.fan,
                             ),
                           ),
                         ),
-                      ],
                     ],
                   ),
                 ),
               ],
-            );
-          },
+            ),
+          ),
         ),
       ),
     );
