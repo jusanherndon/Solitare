@@ -13,14 +13,14 @@ Sources are Apple and Flutter primary docs, plus one local demonstration on 2026
 No paid [Apple Developer Program](https://developer.apple.com/programs/enroll/) membership. A free Apple Account signed into Xcode is a **Personal Team**. ([Developer account overview](https://developer.apple.com/help/account/basics/about-your-developer-account/))
 
 ```bash
-cd src/klondike-table-flutter
+cd src/solitaire-collection-flutter
 flutter build ipa --export-method development
-flutter install -d <UDID> --use-application-binary=build/ios/ipa/klondike_table.ipa
+flutter install -d <UDID> --use-application-binary=build/ios/ipa/solitaire_collection.ipa
 ```
 
 IPA lands at `build/ios/ipa/*.ipa`. Archive at `build/ios/archive/`. ([Build and release an iOS app](https://docs.flutter.dev/deployment/ios))
 
-Then unplug and launch **Klondike Table** from the home screen.
+Then unplug and launch **Solitaire Collection** from the home screen.
 
 ---
 
@@ -93,5 +93,5 @@ The exported `ExportOptions.plist` for this build used `method` = `debugging` an
 ## Not this path
 
 - Store IPA / Transporter / paid enrollment — [flutter-ios-store-build.md](flutter-ios-store-build.md)
-- Simulator — `flutter build ios --simulator` in `src/klondike-table-flutter`
+- Simulator — `flutter build ios --simulator` in `src/solitaire-collection-flutter`
 - Expo / EAS

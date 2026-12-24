@@ -6,9 +6,9 @@
 
 ## Notes
 
-- Domain: Klondike. Read `CONTEXT.md`. In-app features and look live in `src/klondike-table-flutter` — do not invent Game rules or table chrome here.
+- Domain: Klondike. Read `CONTEXT.md`. In-app features and look live in `src/solitaire-collection-flutter` — do not invent Game rules or table chrome here.
 - Privacy-policy tickets are **shared** with [Post Klondike Solitaire to the App Store](../klondike-app-store/map.md): one live URL. Claim and resolve both maps’ privacy tickets together; do not publish twice.
-- Passion project; the owner is new to app development. Flutter (`src/klondike-table-flutter`). Store name: **Solitaire Collection** ([Solitaire Collection](../solitaire-collection/map.md)). Local debug APKs are already possible; Play wants an **Android App Bundle**, not that APK. Flutter 3.47.2 already targets API 36; the remaining store-binary gap is **upload-key signing**, not an SDK bump.
+- Passion project; the owner is new to app development. Flutter (`src/solitaire-collection-flutter`). Store name: **Solitaire Collection** ([Solitaire Collection](../solitaire-collection/map.md)). Local debug APKs are already possible; Play wants an **Android App Bundle**, not that APK. Flutter 3.47.2 already targets API 36; the remaining store-binary gap is **upload-key signing**, not an SDK bump.
 - This map includes enrollment, hosting the privacy policy, listing assets, closed testing, and the store build. Task tickets do that work. Do not implement the Game here.
 - Skills: `/research`, `/grilling`, `/prototype` as the ticket type requires.
 

@@ -7,7 +7,7 @@ GitHub: #11 — https://github.com/jusanherndon/Solitare/issues/11
 App Store assets live on [What App Store icon and 6.9″ screenshots does v1 use?](../klondike-app-store/issues/04-app-store-listing-visuals.md). The rebuilt comparison is in `listing-visuals`. The App Store ticket locked the icon as Ace on felt; this ticket still decides the feature graphic and Play screenshots.
 
 Depends on [What do Apple and Google require to list a free no-account phone game?](https://github.com/jusanherndon/Solitare/issues/5).
-Look-and-play is the current Flutter table in `src/klondike-table-flutter`.
+Look-and-play is the current Flutter table in `src/solitaire-collection-flutter`.
 The mark on the home screen / APK is Ace on felt — this ticket keeps the 512 listing icon (same art), feature graphic, and screenshots.
 
 Parked — owner is not ready to lock listing visuals yet.
@@ -18,7 +18,7 @@ What Play listing visuals does v1 use: 512×512 store icon (32-bit PNG with alph
 
 The name on the feature graphic is **Solitaire Collection**. Screenshots show Klondike in play. Do not show Spider or a variant that is not in the build.
 
-React to the Flutter table prototype (`src/klondike-table-flutter`). Screenshots must show Tableau, Foundations, Stock, and Waste in play — not a splash only. Phones only; no tablet/TV/Wear classes. Apple 6.9″ screenshot sizes are out of scope here.
+React to the Flutter table prototype (`src/solitaire-collection-flutter`). Screenshots must show Tableau, Foundations, Stock, and Waste in play — not a splash only. Phones only; no tablet/TV/Wear classes. Apple 6.9″ screenshot sizes are out of scope here.
 
 ## Comments
 
@@ -43,7 +43,7 @@ Bottom bar / ← → cycles **A Ace on felt**, **B Corner crop**, **C Fan**. Sam
 | B | Extreme A♠ corner crop | Mark + listing copy, no table photo |
 | C | Fan of three (navy back, Q♥, K♠) | Cards only; tiny name |
 
-**Screenshots** (placeholder cards, not Fomin/Atlas): `shots/portrait-play.png` (mid-Game: Waste + two Foundation Aces), `shots/landscape-play.png` (same Game, rotated), `shots/portrait-deal.png` (opening deal — drop if it reads as splash). Recapture: `cd src/klondike-table-flutter && flutter test test/listing_shots_test.dart`.
+**Screenshots** (placeholder cards, not Fomin/Atlas): `shots/portrait-play.png` (mid-Game: Waste + two Foundation Aces), `shots/landscape-play.png` (same Game, rotated), `shots/portrait-deal.png` (opening deal — drop if it reads as splash). Recapture: `cd src/solitaire-collection-flutter && flutter test test/listing_shots_test.dart`.
 
 React: steal bits, reject a family, keep/drop the opening-deal shot. Not shipped art; no “kids.”
 
