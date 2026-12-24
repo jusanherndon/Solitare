@@ -1,14 +1,12 @@
 # Map: Post Klondike Solitaire to the App Store
 
-Split from [Klondike Solitaire spec](../klondike-solitaire-spec/map.md).
-
 ## Destination
 
 **Solitaire Collection** listed once and downloadable on the Apple App Store as a free, no-account, no-ads English phone app. Klondike is the variant you can play at that listing.
 
 ## Notes
 
-- Domain: Klondike. Read `CONTEXT.md`. In-app features and look live on [Klondike Solitaire spec](../klondike-solitaire-spec/map.md) — do not invent Game rules or table chrome here.
+- Domain: Klondike. Read `CONTEXT.md`. In-app features and look live in `src/klondike-table-flutter` — do not invent Game rules or table chrome here.
 - Privacy-policy tickets are **shared** with [Post Klondike Solitaire to Google Play](../klondike-play-store/map.md): one live URL. Claim and resolve both maps’ privacy tickets together; do not publish twice.
 - Passion project; the owner is new to app development. Flutter (`src/klondike-table-flutter`). Store name: **Solitaire Collection** ([Solitaire Collection](../solitaire-collection/map.md)). Official iOS still needs macOS + Xcode.
 - This map includes enrollment, hosting the privacy policy, listing assets, and the store build. Task tickets do that work. Do not implement the Game here.
@@ -30,12 +28,12 @@ Split from [Klondike Solitaire spec](../klondike-solitaire-spec/map.md).
 - App Review contact phone
 - Exact age-rating checkboxes at App Store Connect time (expect 4+ from the requirements research)
 - Digital Services Act trader vs non-trader for EU; whether to offer China/Korea/Vietnam storefronts
-- Whether listing screenshots should wait on start/settings screens from the spec map
+- Whether listing screenshots should wait on start/settings screens
 - CI for store builds
 
 ## Out of scope
 
-- In-app features, table look, start/settings/About contents — [Klondike Solitaire spec](../klondike-solitaire-spec/map.md)
+- In-app features, table look, start/settings/About contents
 - Google Play listing, Play Console, testers gate — [Post Klondike Solitaire to Google Play](../klondike-play-store/map.md)
 - Other variants, including Spider — each a later map ([Solitaire Collection](../solitaire-collection/map.md)). This map does not build them
 - Accounts, ads, IAP, draw-three, house rules

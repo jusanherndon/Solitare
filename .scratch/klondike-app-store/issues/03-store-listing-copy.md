@@ -4,7 +4,6 @@ Type: grilling
 Status: resolved
 GitHub: #10 — https://github.com/jusanherndon/Solitare/issues/10
 
-Moved from [Klondike Solitaire spec](../klondike-solitaire-spec/map.md) `03`.
 Shared with [What copy goes on the App Store and Play listings?](../klondike-play-store/issues/03-store-listing-copy.md).
 
 Depends on [What do Apple and Google require to list a free no-account phone game?](https://github.com/jusanherndon/Solitare/issues/5). Store name is already Klondike Solitaire.

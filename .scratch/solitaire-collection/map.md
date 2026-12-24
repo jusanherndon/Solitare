@@ -4,7 +4,7 @@ The app stops being a Klondike-only listing and becomes a collection that can ho
 
 ## Destination
 
-The shape of **Solitaire Collection** and the name on its single store listing are locked in [spec.md](../klondike-solitaire-spec/spec.md) and in the not-yet-published listing and privacy-policy tickets. The app opens on the **Collection screen**. **Klondike start** sits behind Klondike. The store title, the privacy-policy name, and the Collection screen title are **Solitaire Collection**. Privacy facts stay as they are. Klondike rules stay in the store description until another variant ships. This map does not build the Collection screen and does not build Spider.
+The shape of **Solitaire Collection** and the name on its single store listing are locked in `CONTEXT.md` and in the listing and privacy-policy tickets. The app opens on the **Collection screen**. **Klondike start** sits behind Klondike. The store title, the privacy-policy name, and the Collection screen title are **Solitaire Collection**. Privacy facts stay as they are. Klondike rules stay in the store description until another variant ships. This map does not build the Collection screen and does not build Spider.
 
 ## Notes
 

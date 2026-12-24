@@ -138,7 +138,7 @@ Re-check if later plugins add their own crypto. Apple still says you are respons
 
 - **Enroll, archive, or upload now.** Later task tickets do that.
 - **TestFlight vs Submit for Review.** Upload creates a processed build. Internal TestFlight and “Submit for Review” are separate Connect steps after processing. Flutter documents both as later release steps. Apple: after beta testing the final build, submit to App Review. ([Build and release an iOS app](https://docs.flutter.dev/deployment/ios); [Distributing your app for beta testing and releases](https://developer.apple.com/documentation/xcode/distributing-your-app-for-beta-testing-and-releases); [Upload builds](https://developer.apple.com/help/app-store-connect/manage-builds/upload-builds/))
-- **A successful local Simulator/`flutter run` iOS build.** That is [the spec-map local prototype ticket](../../.scratch/klondike-solitaire-spec/issues/07-ios-local-prototype-build.md) (`flutter build ios` / Simulator), still waiting on a MacBook.
+- **A successful local Simulator/`flutter run` iOS build.** That is `flutter build ios --simulator` in `src/klondike-table-flutter`, still waiting on a MacBook.
 - **Changing `src/klondike-table-flutter`.** The app lives here (`version: 0.0.0`, display name “Klondike Table”). A store IPA still needs a real bundle ID, version `x.y.z+build`, store icon, and the encryption key above.
 - **CI, Fastlane, Codemagic, Expo, EAS, Xcode Cloud.** Optional; not the beginner path.
 - **Listing copy, screenshots, privacy nutrition labels, age rating.** [store listing requirements](store-listing-requirements.md).

@@ -13,7 +13,7 @@ dart run tool/probe_playthroughs.dart --seed 17
 
 **Sample:** 2000 draw-one deals (seeds 1–2000) and 2000 draw-three deals, 2026-09-19. The bot is greedy Hint-follow, not a perfect solver — numbers are “what a Hint-using player plus the overlays would hit,” not true solvability.
 
-Sources: `lib/game/hint.dart`, `lib/game/loss.dart`, `lib/game/finish.dart`, spec in `.scratch/klondike-solitaire-spec/spec.md`, glossary in `CONTEXT.md`.
+Sources: `lib/game/hint.dart`, `lib/game/loss.dart`, `lib/game/finish.dart`, glossary in `CONTEXT.md`.
 
 ---
 

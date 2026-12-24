@@ -2,7 +2,7 @@
 
 **Ticket:** [How do we produce a Play Android App Bundle from this Flutter project?](../../.scratch/klondike-play-store/issues/09-flutter-play-aab.md)
 
-**Related (do not re-open):** a local sideload APK is already documented on [Can we build and install the Klondike table prototype on Android locally?](../../.scratch/klondike-solitaire-spec/issues/06-android-local-prototype-build.md). Play does not accept that APK for a new app.
+**Related (do not re-open):** a local sideload APK already builds with `flutter build apk` in `src/klondike-table-flutter`. Play does not accept that APK for a new app.
 
 **Out of scope:** enrolling Play Console, uploading a binary, or changing `src/klondike-table-flutter`. This is the Flutter HOW; spec-level AAB/API 36 facts already live in [store-listing-requirements.md](store-listing-requirements.md).
 

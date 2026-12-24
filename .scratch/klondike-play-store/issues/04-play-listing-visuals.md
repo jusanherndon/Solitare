@@ -4,11 +4,11 @@ Type: prototype
 Status: open
 GitHub: #11 — https://github.com/jusanherndon/Solitare/issues/11
 
-Moved from [Klondike Solitaire spec](../klondike-solitaire-spec/map.md) `12` (Play slice). App Store assets live on [What App Store icon and 6.9″ screenshots does v1 use?](../klondike-app-store/issues/04-app-store-listing-visuals.md). The rebuilt comparison is in `listing-visuals`. The App Store ticket locked the icon as Ace on felt; this ticket still decides the feature graphic and Play screenshots.
+App Store assets live on [What App Store icon and 6.9″ screenshots does v1 use?](../klondike-app-store/issues/04-app-store-listing-visuals.md). The rebuilt comparison is in `listing-visuals`. The App Store ticket locked the icon as Ace on felt; this ticket still decides the feature graphic and Play screenshots.
 
 Depends on [What do Apple and Google require to list a free no-account phone game?](https://github.com/jusanherndon/Solitare/issues/5).
-Look-and-play is locked on [How should the Klondike table look and play on a phone in portrait and landscape?](../klondike-solitaire-spec/issues/01-klondike-table-look-and-play.md).
-The mark on the home screen / APK is [What launcher icon should the Android APK and iOS IPA use?](../klondike-solitaire-spec/issues/18-launcher-icon.md) — this ticket keeps the 512 listing icon (same art), feature graphic, and screenshots.
+Look-and-play is the current Flutter table in `src/klondike-table-flutter`.
+The mark on the home screen / APK is Ace on felt — this ticket keeps the 512 listing icon (same art), feature graphic, and screenshots.
 
 Parked — owner is not ready to lock listing visuals yet.
 

@@ -4,7 +4,6 @@ Type: task
 Status: resolved
 GitHub: #15 — https://github.com/jusanherndon/Solitare/issues/15
 
-Moved from [Klondike Solitaire spec](../klondike-solitaire-spec/map.md) `08`.
 Shared with [Publish the Klondike Solitaire privacy policy on GitHub Pages](../klondike-play-store/issues/01-publish-privacy-policy-pages.md) — one URL, one publish; claim and resolve both together.
 
 Depends on [What privacy policy does Klondike Solitaire publish, and where is it hosted?](https://github.com/jusanherndon/Solitare/issues/9).

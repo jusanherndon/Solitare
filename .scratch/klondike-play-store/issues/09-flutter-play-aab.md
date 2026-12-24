@@ -3,7 +3,7 @@
 Type: research
 Status: resolved
 
-Related: a local debug/sideload APK is already done on [Can we build and install the Klondike table prototype on Android locally?](../klondike-solitaire-spec/issues/06-android-local-prototype-build.md). Play does not accept that APK for new apps.
+Related: a local debug/sideload APK already builds with `flutter build apk` in `src/klondike-table-flutter`. Play does not accept that APK for new apps.
 
 ## Question
 

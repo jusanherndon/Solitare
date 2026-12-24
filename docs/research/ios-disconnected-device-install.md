@@ -1,7 +1,5 @@
 # iOS disconnected device install (free Apple ID)
 
-**Ticket:** [How do we install the Klondike table prototype on a physical iPhone without a connected `flutter run`?](../../.scratch/klondike-solitaire-spec/issues/19-ios-disconnected-device-install.md)
-
 This note is the **local prototype** path: install a development IPA on a phone you own, unplug, play. It is not App Store / TestFlight. Those stay in [flutter-ios-store-build.md](flutter-ios-store-build.md).
 
 Sources are Apple and Flutter primary docs, plus one local demonstration on 2026-09-07.
@@ -95,5 +93,5 @@ The exported `ExportOptions.plist` for this build used `method` = `debugging` an
 ## Not this path
 
 - Store IPA / Transporter / paid enrollment — [flutter-ios-store-build.md](flutter-ios-store-build.md)
-- Simulator — [Can we build and install the Klondike table prototype on iOS locally?](../../.scratch/klondike-solitaire-spec/issues/07-ios-local-prototype-build.md)
+- Simulator — `flutter build ios --simulator` in `src/klondike-table-flutter`
 - Expo / EAS

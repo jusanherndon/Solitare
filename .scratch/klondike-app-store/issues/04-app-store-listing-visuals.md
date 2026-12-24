@@ -4,11 +4,11 @@ Type: prototype
 Status: resolved
 GitHub: #11 — https://github.com/jusanherndon/Solitare/issues/11
 
-Moved from [Klondike Solitaire spec](../klondike-solitaire-spec/map.md) `12` (iOS slice). Play assets live on [What Play icon, feature graphic, and screenshots does v1 use?](../klondike-play-store/issues/04-play-listing-visuals.md). Rebuilt in `listing-visuals` from the current table. The Ace on felt mark is also the Android and iOS launcher icon.
+Play assets live on [What Play icon, feature graphic, and screenshots does v1 use?](../klondike-play-store/issues/04-play-listing-visuals.md). Rebuilt in `listing-visuals` from the current table. The Ace on felt mark is also the Android and iOS launcher icon.
 
 Depends on [What do Apple and Google require to list a free no-account phone game?](https://github.com/jusanherndon/Solitare/issues/5).
-Look-and-play is locked on [How should the Klondike table look and play on a phone in portrait and landscape?](../klondike-solitaire-spec/issues/01-klondike-table-look-and-play.md).
-The mark in the IPA / on the home screen is [What launcher icon should the Android APK and iOS IPA use?](../klondike-solitaire-spec/issues/18-launcher-icon.md) — this ticket keeps 6.9″ screenshots and store-listing use of that same 1024 art.
+Look-and-play is the current Flutter table in `src/klondike-table-flutter`.
+The mark in the IPA / on the home screen is Ace on felt — this ticket keeps 6.9″ screenshots and store-listing use of that same 1024 art.
 
 ## Question
 
@@ -28,7 +28,7 @@ Keep all three 6.9″ screenshots from the current thumb-dock table:
 - `listing-visuals/shots/landscape-play.png` — 2868×1320, mid-Game
 - `listing-visuals/shots/portrait-deal.png` — 1320×2868, opening deal
 
-They show Stock, Waste, Foundations, Tableau, and the thumb dock. Putting that mark into the IPA is [What launcher icon should the Android APK and iOS IPA use?](../klondike-solitaire-spec/issues/18-launcher-icon.md). The Play feature graphic stays on the Play ticket.
+They show Stock, Waste, Foundations, Tableau, and the thumb dock. That mark is already the launcher icon. The Play feature graphic stays on the Play ticket.
 
 ## Comments
 
