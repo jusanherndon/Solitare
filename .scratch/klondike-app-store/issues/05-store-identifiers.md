@@ -1,7 +1,7 @@
 # What bundle ID and application ID does v1 use?
 
 Type: grilling
-Status: open
+Status: resolved
 
 Shared with [What bundle ID and application ID does v1 use?](../klondike-play-store/issues/06-store-identifiers.md) — one reverse-DNS id for both stores; claim and resolve both together.
 
@@ -16,3 +16,7 @@ Decide the reverse-DNS string (and Apple SKU if it should differ from the bundle
 Play: the package name is **fixed** once the first artifact is uploaded (closed-test AAB counts). Lock this before that upload.
 
 Do not enroll or upload in this ticket.
+
+## Answer
+
+**Solitaire Collection** is a new app. Apple bundle ID and Play application ID are both `com.solitare.solitaire_collection`. The iOS SKU is the same string. The leftover Klondike ids `com.solitare.klondikeTable` and `com.solitare.klondike_table` are not the shipping ids.

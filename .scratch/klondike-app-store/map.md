@@ -22,6 +22,7 @@
 - [What privacy policy does Klondike Solitaire publish, and where is it hosted?](https://github.com/jusanherndon/Solitare/issues/9) — GitHub Pages at `https://jusanherndon.github.io/Solitare/privacy/`; app name **Solitaire Collection** by Justin Herndon; no off-device personal data; About-screen link; contact jherndon111@gmail.com.
 - [How do we produce a store-signed iOS build from this Flutter project?](issues/07-flutter-ios-store-build.md) — Automatic signing + `flutter build ipa` → `build/ios/ipa/*.ipa` → Transporter. HTTPS-only: `ITSAppUsesNonExemptEncryption` = NO. Findings: `docs/research/flutter-ios-store-build.md`.
 - [What App Store icon and 6.9″ screenshots does v1 use?](issues/04-app-store-listing-visuals.md) — Icon is Ace on felt. Screenshots are portrait mid-Game, landscape mid-Game, and the opening deal, at 6.9″ size.
+- [What bundle ID and application ID does v1 use?](issues/05-store-identifiers.md) — `com.solitare.solitaire_collection` on Apple and Play. New app; not the leftover Klondike ids.
 
 ## Not yet specified
 

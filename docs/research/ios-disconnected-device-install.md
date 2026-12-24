@@ -60,7 +60,7 @@ On the Mac, already set in the Xcode project:
 
 - **Automatically manage signing**
 - **Team** Justin Herndon (`SCV7WNWPLC`)
-- Bundle ID `com.solitare.klondikeTable`
+- Bundle ID `com.solitare.solitaire_collection`
 
 On each **new** iPhone:
 

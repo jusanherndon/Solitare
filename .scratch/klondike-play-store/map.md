@@ -21,6 +21,7 @@
 - [What privacy policy does Klondike Solitaire publish, and where is it hosted?](https://github.com/jusanherndon/Solitare/issues/9) — GitHub Pages at `https://jusanherndon.github.io/Solitare/privacy/`; app name **Solitaire Collection** by Justin Herndon; no off-device personal data; About-screen link; contact jherndon111@gmail.com.
 - [What exact Play Console closed-testing steps does a personal account need before production?](issues/08-play-closed-testing.md) — Closed track only (not internal/open); 12 testers must opt in via the Published link (list/group invite is not enough); 14-day clock is per tester from opt-in, opt-out restarts that person, replacing testers does not reset everyone; then Dashboard → Apply for production. Findings: `docs/research/play-closed-testing.md`.
 - [How do we produce a Play Android App Bundle from this Flutter project?](issues/09-flutter-play-aab.md) — `flutter build appbundle` (release) → `build/app/outputs/bundle/release/`. Flutter 3.47.2 already targets API 36. You create an upload keystore; Play holds the app signing key. Prototype debug signing cannot ship. Findings: `docs/research/flutter-play-aab.md`.
+- [What bundle ID and application ID does v1 use?](issues/06-store-identifiers.md) — `com.solitare.solitaire_collection` on Apple and Play. New app; not the leftover Klondike ids.
 
 ## Not yet specified
 

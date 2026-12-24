@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.solitare.klondike_table"
+    namespace = "com.solitare.solitaire_collection"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
     // AUR ships build-tools 37.0.0; Gradle otherwise tries to install 36.0.0 into
@@ -18,8 +18,7 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.solitare.klondike_table"
+        applicationId = "com.solitare.solitaire_collection"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

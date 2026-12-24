@@ -108,7 +108,7 @@ New-app setup in Play Console Help: create the app (auto-enrolled), **create an 
 
 Keep the upload key and app signing key **different**. Do not check the keystore into git. ([Use Play App Signing](https://support.google.com/googleplay/android-developer/answer/9842756); [Build and release an Android app](https://docs.flutter.dev/deployment/android))
 
-Package name / `applicationId` is **fixed** after the first artifact upload. Set the product ID before the first AAB (sibling identifiers ticket). The prototype’s `com.solitare.klondike_table` is a placeholder. ([Build and release an Android app — Application ID](https://docs.flutter.dev/deployment/android); [Create and set up your app](https://support.google.com/googleplay/android-developer/answer/9859152))
+Package name / `applicationId` is **fixed** after the first artifact upload. The product ID is `com.solitare.solitaire_collection`. ([Build and release an Android app — Application ID](https://docs.flutter.dev/deployment/android); [Create and set up your app](https://support.google.com/googleplay/android-developer/answer/9859152))
 
 ---
 

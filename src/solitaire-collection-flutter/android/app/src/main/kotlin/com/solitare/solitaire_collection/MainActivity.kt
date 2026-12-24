@@ -1,4 +1,4 @@
-package com.solitare.klondike_table
+package com.solitare.solitaire_collection
 
 import android.content.Intent
 import android.net.Uri
