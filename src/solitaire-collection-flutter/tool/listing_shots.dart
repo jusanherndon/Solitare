@@ -1,4 +1,4 @@
-// PROTOTYPE — recapture store screenshots from the current table.
+// Recapture store screenshots from the current table.
 // Not part of `flutter test`. Run:
 //   cd src/solitaire-collection-flutter && flutter test tool/listing_shots.dart
 

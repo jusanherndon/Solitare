@@ -1,4 +1,4 @@
-/// PROTOTYPE — Klondike reducer. Pure; portable into the real app later.
+/// Klondike reducer.
 library;
 
 import 'deal.dart';

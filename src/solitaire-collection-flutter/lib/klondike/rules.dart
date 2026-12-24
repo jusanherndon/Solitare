@@ -1,4 +1,4 @@
-/// PROTOTYPE — pure Klondike rules helpers. No Flutter.
+/// Klondike rules.
 library;
 
 import '../shared/cards.dart';

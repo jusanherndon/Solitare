@@ -1,4 +1,4 @@
-/// PROTOTYPE — deal a Klondike Game. No Flutter.
+/// Deal a Klondike Game.
 library;
 
 import '../shared/shuffle.dart';

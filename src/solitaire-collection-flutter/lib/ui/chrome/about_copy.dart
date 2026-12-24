@@ -1,4 +1,4 @@
-/// Locked About inventory from ticket 09. Layout is per variant.
+/// About copy and Collection titles.
 library;
 
 const aboutAppName = 'Solitaire Collection';

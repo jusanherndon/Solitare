@@ -1,4 +1,4 @@
-/// Felt-banner chrome + table, matching the v1 spec.
+/// Solitaire Collection app: Collection screen and table.
 library;
 
 import 'dart:async';
