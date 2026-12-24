@@ -244,6 +244,60 @@ void main() {
     expect(hintCycle(state), isEmpty);
   });
 
+  test('Hint finishes a King-to-Ace run before other plays', () {
+    final state = board(
+      tableau: [
+        [
+          for (var rank = 13; rank >= 2; rank--)
+            c('spades', rank, id: 'r$rank'),
+        ],
+        [c('spades', 2, id: '2s'), c('spades', 1, id: 'as')],
+        [c('hearts', 5, id: '5h'), c('spades', 13, id: 'ks')],
+        [],
+        for (var i = 4; i < 10; i++) [c('hearts', 9, id: '9h$i')],
+      ],
+    );
+    final finish = HintPlay(
+      from: PileRef.tableau(1),
+      cardIndex: 1,
+      onto: PileRef.tableau(0),
+    );
+    final cycle = hintCycle(state);
+    expect(cycle, isNotEmpty);
+    expect(cycle.first, finish);
+    expect(cycle.length, greaterThan(1));
+  });
+
+  test('Hint moves a King to an empty pile before other cards', () {
+    final state = board(
+      tableau: [
+        [c('hearts', 8, id: '8h'), c('spades', 7, id: '7s')],
+        [c('hearts', 5, id: '5h'), c('spades', 13, id: 'ks')],
+        [],
+        for (var i = 3; i < 10; i++) [c('spades', 2, id: '2s$i')],
+      ],
+    );
+    final cycle = hintCycle(state);
+    expect(cycle, isNotEmpty);
+    expect(
+      cycle.first,
+      HintPlay(
+        from: PileRef.tableau(1),
+        cardIndex: 1,
+        onto: PileRef.tableau(2),
+      ),
+    );
+    expect(
+      cycle.any(
+        (play) =>
+            play.from.sameAs(PileRef.tableau(0)) &&
+            play.cardIndex == 1 &&
+            play.onto.sameAs(PileRef.tableau(2)),
+      ),
+      isTrue,
+    );
+  });
+
   test('Hint still shows a same-suit build while Stock can deal', () {
     final state = board(
       stock: [

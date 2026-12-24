@@ -53,7 +53,8 @@ bool _sameSuitRehome(GameState state, HintPlay play) {
   if (parent.rank != moving.rank + 1) return false;
   final dest = state.tableau[play.onto.index];
   if (dest.isEmpty) return false;
-  return dest.last.rank == parent.rank;
+  if (dest.last.rank != parent.rank) return false;
+  return !_completesRun(state, play);
 }
 
 bool _sameSuitBuild(GameState state, HintPlay play) {
@@ -81,8 +82,12 @@ int _rank(GameState state, HintPlay play) {
   if (_sameSuitBuild(state, play) && _uncovers(state, play)) return 1;
   if (_sameSuitBuild(state, play)) return 2;
   if (_uncovers(state, play)) return 3;
-  if (state.tableau[play.onto.index].isEmpty) return 4;
-  return 5;
+  if (state.tableau[play.onto.index].isEmpty) {
+    final moving = _playCard(state, play);
+    if (moving?.rank == 13) return 4;
+    return 5;
+  }
+  return 6;
 }
 
 PlayingCard? _playCard(GameState state, HintPlay play) {
