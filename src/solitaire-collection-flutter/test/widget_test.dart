@@ -1,0 +1,876 @@
+import 'dart:math';
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:flutter/services.dart';
+import 'package:solitaire_collection/klondike/codec.dart';
+import 'package:solitaire_collection/klondike/deal.dart';
+import 'package:solitaire_collection/klondike/history.dart';
+import 'package:solitaire_collection/klondike/reducer.dart';
+import 'package:solitaire_collection/klondike/resume_store.dart';
+import 'package:solitaire_collection/klondike/rules.dart';
+import 'package:solitaire_collection/shared/settings_store.dart';
+import 'package:solitaire_collection/klondike/winning_deal.dart';
+import 'package:solitaire_collection/main.dart';
+import 'package:solitaire_collection/shared/ui/interactive_pile.dart';
+import 'package:solitaire_collection/klondike/table.dart';
+
+import 'board.dart';
+
+String? _clipboardText;
+
+void _mockClipboard(WidgetTester tester, [String? text]) {
+  _clipboardText = text;
+  tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+    SystemChannels.platform,
+    (call) async {
+      switch (call.method) {
+        case 'Clipboard.setData':
+          final args = call.arguments as Map<dynamic, dynamic>?;
+          _clipboardText = args?['text'] as String?;
+          return null;
+        case 'Clipboard.getData':
+          return <String, dynamic>{'text': _clipboardText};
+        case 'Clipboard.hasStrings':
+          return _clipboardText != null && _clipboardText!.isNotEmpty;
+      }
+      return null;
+    },
+  );
+}
+
+Future<void> _pumpApp(
+  WidgetTester tester, {
+  MemoryResumeStore? store,
+  MemorySettingsStore? settings,
+  Random? winningDealRandom,
+}) async {
+  await tester.pumpWidget(
+    SolitaireCollectionApp(
+      store: store ?? MemoryResumeStore(),
+      settings: settings ?? MemorySettingsStore(),
+      openUrl: (_) async {},
+      winningDealRandom: winningDealRandom,
+    ),
+  );
+  await tester.pump();
+}
+
+Future<void> _pumpKlondike(
+  WidgetTester tester, {
+  MemoryResumeStore? store,
+  MemorySettingsStore? settings,
+  Random? winningDealRandom,
+}) async {
+  await _pumpApp(
+    tester,
+    store: store,
+    settings: settings,
+    winningDealRandom: winningDealRandom,
+  );
+}
+
+void main() {
+  testWidgets('Collection opens on Klondike start and does not deal a Game', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+    expect(find.text('Klondike'), findsOneWidget);
+    expect(find.text('New Game'), findsOneWidget);
+    expect(find.text('Winning deal'), findsOneWidget);
+    expect(find.text('Play'), findsNothing);
+    expect(find.text('Resume'), findsNothing);
+    expect(find.text('Undo'), findsNothing);
+    expect(find.text('PROTOTYPE'), findsNothing);
+  });
+
+  testWidgets('Unfinished Game shows Resume on the Klondike Collection page', (
+    tester,
+  ) async {
+    final store = MemoryResumeStore();
+    await store.save(GameMeta(present: dealGame(seed: 3), past: const []));
+    await _pumpApp(tester, store: store);
+    expect(find.text('Klondike'), findsOneWidget);
+    expect(find.text('Resume'), findsOneWidget);
+    expect(find.text('Undo'), findsNothing);
+  });
+
+  testWidgets('Klondike start shows New Game and About, not Resume', (
+    tester,
+  ) async {
+    await _pumpKlondike(tester);
+    expect(find.text('Klondike'), findsOneWidget);
+    expect(find.text('New Game'), findsOneWidget);
+    expect(find.text('Winning deal'), findsOneWidget);
+    expect(find.text('About'), findsOneWidget);
+    expect(find.text('Settings'), findsOneWidget);
+    expect(find.text('Resume'), findsNothing);
+    expect(find.text('Undo'), findsNothing);
+  });
+
+  testWidgets('Tapping the Spider page dot opens the Spider start stub', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+    await tester.tap(find.byKey(const ValueKey('collection-page-1')));
+    await tester.pumpAndSettle();
+    expect(find.text('Spider'), findsOneWidget);
+    expect(find.text('Winning deal'), findsOneWidget);
+    expect(find.text('Settings'), findsOneWidget);
+    expect(find.text('About'), findsOneWidget);
+    expect(find.text('Spider stub — play is not built yet.'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('collection-page-0')));
+    await tester.pumpAndSettle();
+    expect(find.text('Klondike'), findsOneWidget);
+    expect(find.text('Winning deal'), findsOneWidget);
+  });
+
+  testWidgets('Swipe to Spider shows the Spider start stub', (tester) async {
+    await _pumpApp(tester);
+    await tester.fling(find.byType(PageView), const Offset(-400, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text('Spider'), findsOneWidget);
+    expect(find.text('New Game'), findsOneWidget);
+    expect(find.text('Winning deal'), findsOneWidget);
+    expect(find.text('Settings'), findsOneWidget);
+    expect(find.text('About'), findsOneWidget);
+    expect(find.text('Spider stub — play is not built yet.'), findsOneWidget);
+    await tester.tap(find.text('New Game'));
+    await tester.pump();
+    expect(find.text('Undo'), findsNothing);
+    expect(find.text('Spider stub — play is not built yet.'), findsOneWidget);
+  });
+
+  testWidgets('Spider Settings shows shared toggles and hides Klondike ones', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+    await tester.tap(find.byKey(const ValueKey('collection-page-1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Settings'));
+    await tester.pump();
+    expect(find.text('Fast Finish'), findsOneWidget);
+    expect(find.text('Debug'), findsOneWidget);
+    expect(find.text('Draw three'), findsNothing);
+    expect(find.text('Left-handed'), findsNothing);
+    expect(find.text('Waste on left'), findsNothing);
+    expect(find.text('Suit order'), findsNothing);
+    await tester.tap(find.text('Start'));
+    await tester.pump();
+    expect(find.text('Spider'), findsOneWidget);
+  });
+
+  testWidgets('Start returns to the Klondike Collection page', (tester) async {
+    await _pumpKlondike(tester);
+    await tester.tap(find.text('New Game'));
+    await tester.pump();
+    await tester.tap(find.text('Start'));
+    await tester.pump();
+    expect(find.text('Klondike'), findsOneWidget);
+    expect(find.text('Resume'), findsOneWidget);
+    expect(find.text('New Game'), findsOneWidget);
+  });
+
+  testWidgets('New Game deals onto the table with chrome', (tester) async {
+    await _pumpKlondike(tester);
+    await tester.tap(find.text('New Game'));
+    await tester.pump();
+    expect(find.text('Undo'), findsOneWidget);
+    expect(find.text('Hint'), findsOneWidget);
+    expect(find.text('Start'), findsOneWidget);
+    expect(find.text('Winning deal'), findsNothing);
+  });
+
+  testWidgets('Start keeps the Game; Resume returns', (tester) async {
+    await _pumpKlondike(tester);
+    await tester.tap(find.text('New Game'));
+    await tester.pump();
+    await tester.tap(find.text('Start'));
+    await tester.pump();
+    expect(find.text('Klondike'), findsOneWidget);
+    expect(find.text('Resume'), findsOneWidget);
+    await tester.tap(find.text('Resume'));
+    await tester.pump();
+    expect(find.text('Undo'), findsOneWidget);
+  });
+
+  testWidgets('New Game from start with Resume asks to discard', (
+    tester,
+  ) async {
+    await _pumpKlondike(tester);
+    await tester.tap(find.text('New Game'));
+    await tester.pump();
+    await tester.tap(find.text('Start'));
+    await tester.pump();
+    await tester.tap(find.text('New Game'));
+    await tester.pump();
+    expect(
+      find.text('This unfinished Game will be discarded.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Cancel'));
+    await tester.pump();
+    expect(find.text('Resume'), findsOneWidget);
+  });
+
+  testWidgets('Settings Draw three deals a draw-three Game', (tester) async {
+    await _pumpKlondike(tester);
+    await tester.tap(find.text('Settings'));
+    await tester.pump();
+    expect(find.text('Draw three'), findsOneWidget);
+    expect(find.text('Fast Finish'), findsOneWidget);
+    expect(find.text('Left-handed'), findsOneWidget);
+    expect(find.text('Waste on left'), findsOneWidget);
+    expect(find.text('Suit order'), findsOneWidget);
+    expect(find.text('Off'), findsNWidgets(6));
+    await tester.tap(find.text('Draw three'));
+    await tester.pump();
+    expect(find.text('On'), findsOneWidget);
+    await tester.tap(find.text('Start'));
+    await tester.pump();
+    await tester.tap(find.text('New Game'));
+    await tester.pump();
+    expect(find.byKey(const ValueKey(DrawType.drawThree)), findsOneWidget);
+  });
+
+  testWidgets('Resume restores draw-three even if Settings is off', (
+    tester,
+  ) async {
+    final store = MemoryResumeStore();
+    await store.save(
+      GameMeta(
+        present: dealGame(seed: 3, drawType: DrawType.drawThree),
+        past: const [],
+      ),
+    );
+    await _pumpKlondike(tester, store: store);
+    expect(find.text('Resume'), findsOneWidget);
+    await tester.tap(find.text('Resume'));
+    await tester.pump();
+    expect(find.byKey(const ValueKey(DrawType.drawThree)), findsOneWidget);
+  });
+
+  GameMeta finishable() {
+    List<PlayingCard> run(String suit, int through) => [
+      for (var r = 1; r <= through; r++) c(suit, r),
+    ];
+    return GameMeta(
+      present: board(
+        waste: [c('spades', 13)],
+        foundations: [
+          run('spades', 12),
+          run('hearts', 12),
+          run('diamonds', 12),
+          run('clubs', 12),
+        ],
+        tableau: [
+          [c('hearts', 13)],
+          [c('diamonds', 13)],
+          [c('clubs', 13)],
+          [],
+          [],
+          [],
+          [],
+        ],
+      ),
+      past: const [],
+    );
+  }
+
+  testWidgets('Resume of a finishable Game shows Finish!', (tester) async {
+    final store = MemoryResumeStore();
+    await store.save(finishable());
+    await _pumpKlondike(tester, store: store);
+    await tester.tap(find.text('Resume'));
+    await tester.pump();
+    expect(find.text('Finish!'), findsOneWidget);
+    expect(find.text('Finish'), findsOneWidget);
+    expect(find.text('Continue'), findsOneWidget);
+    expect(find.text('Winning deal'), findsNothing);
+  });
+
+  testWidgets('Resume shows Finish while Tableau cards are still face-down', (
+    tester,
+  ) async {
+    List<PlayingCard> run(String suit, int through) => [
+      for (var r = 1; r <= through; r++) c(suit, r),
+    ];
+    final store = MemoryResumeStore();
+    await store.save(
+      GameMeta(
+        present: board(
+          foundations: [
+            run('spades', 10),
+            run('hearts', 13),
+            run('diamonds', 13),
+            run('clubs', 13),
+          ],
+          tableau: [
+            [
+              c('spades', 13, faceUp: false),
+              c('spades', 12, faceUp: false),
+              c('spades', 11),
+            ],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+          ],
+        ),
+        past: const [],
+      ),
+    );
+    await _pumpKlondike(tester, store: store);
+    await tester.tap(find.text('Resume'));
+    await tester.pump();
+    expect(find.text('Finish!'), findsOneWidget);
+  });
+
+  testWidgets('Continue hides Finish and lets play continue', (tester) async {
+    final store = MemoryResumeStore();
+    await store.save(finishable());
+    await _pumpKlondike(tester, store: store);
+    await tester.tap(find.text('Resume'));
+    await tester.pump();
+    await tester.tap(find.text('Continue'));
+    await tester.pump();
+    expect(find.text('Finish!'), findsNothing);
+    expect(find.text('Hint'), findsOneWidget);
+  });
+
+  testWidgets('Finish runs through to You won', (tester) async {
+    final store = MemoryResumeStore();
+    await store.save(finishable());
+    await _pumpKlondike(tester, store: store);
+    await tester.tap(find.text('Resume'));
+    await tester.pump();
+    await tester.tap(find.text('Finish'));
+    await tester.pump();
+    expect(find.text('Finish!'), findsNothing);
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(KlondikeTable.finishFlight);
+    }
+    expect(find.text('You won!'), findsOneWidget);
+    expect(find.text('Winning deal'), findsOneWidget);
+  });
+
+  testWidgets('Debug Copy moves on You won includes Finish plays', (
+    tester,
+  ) async {
+    final store = MemoryResumeStore();
+    await store.save(finishable());
+    _mockClipboard(tester);
+    await _pumpKlondike(
+      tester,
+      store: store,
+      settings: MemorySettingsStore(debug: true),
+    );
+    await tester.tap(find.text('Resume'));
+    await tester.pump();
+    await tester.tap(find.text('Finish'));
+    await tester.pump();
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(KlondikeTable.finishFlight);
+    }
+    expect(find.text('You won!'), findsOneWidget);
+    expect(find.text('Copy moves'), findsOneWidget);
+    await tester.tap(find.text('Copy moves'));
+    await tester.pump();
+    expect(_clipboardText, contains('K♠ Waste → Foundation 1'));
+    expect(_clipboardText, contains('K♥ Tableau 1 → Foundation 2'));
+  });
+
+  testWidgets('Settings Fast Finish is off by default and can turn on', (
+    tester,
+  ) async {
+    await _pumpKlondike(tester);
+    await tester.tap(find.text('Settings'));
+    await tester.pump();
+    expect(find.text('Fast Finish'), findsOneWidget);
+    expect(find.text('Off'), findsNWidgets(6));
+    await tester.tap(find.text('Fast Finish'));
+    await tester.pump();
+    expect(find.text('On'), findsOneWidget);
+    expect(find.text('Off'), findsNWidgets(5));
+  });
+
+  testWidgets('Fast Finish persists independent of Draw three', (tester) async {
+    final settings = MemorySettingsStore();
+    await _pumpKlondike(tester, settings: settings);
+    await tester.tap(find.text('Settings'));
+    await tester.pump();
+    await tester.tap(find.text('Fast Finish'));
+    await tester.pump();
+    expect(await settings.loadFastFinish(), isTrue);
+    expect(await settings.loadDrawThree(), isFalse);
+    expect(await settings.loadLeftHanded(), isFalse);
+    expect(await settings.loadWasteOnLeft(), isFalse);
+  });
+
+  testWidgets('Fast Finish runs the Finish animation at double speed', (
+    tester,
+  ) async {
+    final store = MemoryResumeStore();
+    await store.save(finishable());
+    await _pumpKlondike(
+      tester,
+      store: store,
+      settings: MemorySettingsStore(fastFinish: true),
+    );
+    await tester.tap(find.text('Resume'));
+    await tester.pump();
+    await tester.tap(find.text('Finish'));
+    await tester.pump();
+    expect(find.text('Finish!'), findsNothing);
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(KlondikeTable.fastFinishFlight);
+    }
+    expect(find.text('You won!'), findsOneWidget);
+  });
+
+  testWidgets('Winning deal deals a random seed from the Settings pool', (
+    tester,
+  ) async {
+    const rngSeed = 42;
+    final expected = pickWinningDealSeed(DrawType.drawOne, Random(rngSeed));
+    await _pumpKlondike(tester, winningDealRandom: Random(rngSeed));
+    await tester.tap(find.text('Winning deal'));
+    await tester.pump();
+    final table = tester.widget<KlondikeTable>(find.byType(KlondikeTable));
+    expect(boardKey(table.meta.present), boardKey(dealGame(seed: expected)));
+    expect(table.meta.past, isEmpty);
+    expect(find.text('Winning deal'), findsNothing);
+  });
+
+  testWidgets('Winning deal uses the draw-three pool when Draw three is on', (
+    tester,
+  ) async {
+    const rngSeed = 7;
+    final expected = pickWinningDealSeed(DrawType.drawThree, Random(rngSeed));
+    await _pumpKlondike(tester, winningDealRandom: Random(rngSeed));
+    await tester.tap(find.text('Settings'));
+    await tester.pump();
+    await tester.tap(find.text('Draw three'));
+    await tester.pump();
+    await tester.tap(find.text('Start'));
+    await tester.pump();
+    await tester.tap(find.text('Winning deal'));
+    await tester.pump();
+    final table = tester.widget<KlondikeTable>(find.byType(KlondikeTable));
+    expect(
+      boardKey(table.meta.present),
+      boardKey(dealGame(seed: expected, drawType: DrawType.drawThree)),
+    );
+    expect(find.byKey(const ValueKey(DrawType.drawThree)), findsOneWidget);
+  });
+
+  testWidgets('Winning deal from start with Resume asks to discard', (
+    tester,
+  ) async {
+    await _pumpKlondike(tester);
+    await tester.tap(find.text('New Game'));
+    await tester.pump();
+    await tester.tap(find.text('Start'));
+    await tester.pump();
+    await tester.tap(find.text('Winning deal'));
+    await tester.pump();
+    expect(
+      find.text('This unfinished Game will be discarded.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Cancel'));
+    await tester.pump();
+    expect(find.text('Resume'), findsOneWidget);
+  });
+
+  testWidgets('loss overlay has Winning deal next to New Game', (tester) async {
+    final store = MemoryResumeStore();
+    await store.save(
+      GameMeta(
+        present: board(
+          tableau: [
+            [c('hearts', 2)],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+          ],
+        ),
+        past: const [],
+      ),
+    );
+    await _pumpKlondike(tester, store: store);
+    await tester.tap(find.text('Resume'));
+    await tester.pump();
+    expect(find.text('You lost.'), findsOneWidget);
+    expect(find.text('Winning deal'), findsOneWidget);
+  });
+
+  testWidgets('Debug Copy moves is on the loss overlay', (tester) async {
+    final store = MemoryResumeStore();
+    await store.save(
+      GameMeta(
+        present: board(
+          tableau: [
+            [c('hearts', 2)],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+          ],
+        ),
+        past: const [],
+      ),
+    );
+    _mockClipboard(tester);
+    await _pumpKlondike(
+      tester,
+      store: store,
+      settings: MemorySettingsStore(debug: true),
+    );
+    await tester.tap(find.text('Resume'));
+    await tester.pump();
+    expect(find.text('You lost.'), findsOneWidget);
+    expect(find.text('Copy moves'), findsOneWidget);
+    await tester.tap(find.text('Copy moves'));
+    await tester.pump();
+    expect(_clipboardText, contains('(no moves yet)'));
+  });
+
+  Finder foundation0() => find.byWidgetPredicate(
+    (w) => w is InteractivePile && w.pile == const PileRef.foundation(0),
+  );
+
+  Finder wastePile() => find.byWidgetPredicate(
+    (w) => w is InteractivePile && w.pile == const PileRef.waste(),
+  );
+
+  testWidgets('Stock then Waste sit on the right by default', (tester) async {
+    await _pumpKlondike(tester);
+    await tester.tap(find.text('New Game'));
+    await tester.pump();
+    final stock = tester.getTopLeft(find.byType(StockPile));
+    final waste = tester.getTopLeft(wastePile());
+    final foundation = tester.getTopLeft(foundation0());
+    expect(stock.dx, greaterThan(foundation.dx));
+    expect(waste.dx, greaterThan(stock.dx));
+    expect(find.text('Waste'), findsNothing);
+  });
+
+  testWidgets('Left-handed Settings keeps Stock then Waste on the left', (
+    tester,
+  ) async {
+    await _pumpKlondike(tester);
+    await tester.tap(find.text('Settings'));
+    await tester.pump();
+    await tester.tap(find.text('Left-handed'));
+    await tester.pump();
+    await tester.tap(find.text('Start'));
+    await tester.pump();
+    await tester.tap(find.text('New Game'));
+    await tester.pump();
+    final stock = tester.getTopLeft(find.byType(StockPile));
+    final waste = tester.getTopLeft(wastePile());
+    final foundation = tester.getTopLeft(foundation0());
+    expect(stock.dx, lessThan(foundation.dx));
+    expect(waste.dx, greaterThan(stock.dx));
+  });
+
+  testWidgets('Left-handed persists independent of Draw three', (tester) async {
+    final settings = MemorySettingsStore();
+    await _pumpKlondike(tester, settings: settings);
+    await tester.tap(find.text('Settings'));
+    await tester.pump();
+    await tester.tap(find.text('Left-handed'));
+    await tester.pump();
+    expect(await settings.loadLeftHanded(), isTrue);
+    expect(await settings.loadDrawThree(), isFalse);
+  });
+
+  testWidgets('Waste on left Settings puts Waste to the left of Stock', (
+    tester,
+  ) async {
+    await _pumpKlondike(tester);
+    await tester.tap(find.text('Settings'));
+    await tester.pump();
+    await tester.tap(find.text('Waste on left'));
+    await tester.pump();
+    await tester.tap(find.text('Start'));
+    await tester.pump();
+    await tester.tap(find.text('New Game'));
+    await tester.pump();
+    final stock = tester.getTopLeft(find.byType(StockPile));
+    final waste = tester.getTopLeft(wastePile());
+    expect(waste.dx, lessThan(stock.dx));
+  });
+
+  testWidgets(
+    'Waste on left still puts Waste left of Stock in Left-handed layout',
+    (tester) async {
+      await _pumpKlondike(tester);
+      await tester.tap(find.text('Settings'));
+      await tester.pump();
+      await tester.tap(find.text('Left-handed'));
+      await tester.pump();
+      await tester.tap(find.text('Waste on left'));
+      await tester.pump();
+      await tester.tap(find.text('Start'));
+      await tester.pump();
+      await tester.tap(find.text('New Game'));
+      await tester.pump();
+      final stock = tester.getTopLeft(find.byType(StockPile));
+      final waste = tester.getTopLeft(wastePile());
+      final foundation = tester.getTopLeft(foundation0());
+      expect(stock.dx, lessThan(foundation.dx));
+      expect(waste.dx, lessThan(stock.dx));
+    },
+  );
+
+  testWidgets('Waste on left persists independent of Left-handed', (
+    tester,
+  ) async {
+    final settings = MemorySettingsStore();
+    await _pumpKlondike(tester, settings: settings);
+    await tester.tap(find.text('Settings'));
+    await tester.pump();
+    await tester.tap(find.text('Waste on left'));
+    await tester.pump();
+    expect(await settings.loadWasteOnLeft(), isTrue);
+    expect(await settings.loadLeftHanded(), isFalse);
+  });
+
+  testWidgets('Settings Suit order is off by default and can turn on', (
+    tester,
+  ) async {
+    await _pumpKlondike(tester);
+    await tester.tap(find.text('Settings'));
+    await tester.pump();
+    expect(find.text('Suit order'), findsOneWidget);
+    expect(find.text('Off'), findsNWidgets(6));
+    await tester.tap(find.text('Suit order'));
+    await tester.pump();
+    expect(find.text('On'), findsOneWidget);
+    expect(find.text('Off'), findsNWidgets(5));
+  });
+
+  testWidgets('Suit order persists independent of Left-handed', (tester) async {
+    final settings = MemorySettingsStore();
+    await _pumpKlondike(tester, settings: settings);
+    await tester.tap(find.text('Settings'));
+    await tester.pump();
+    await tester.tap(find.text('Suit order'));
+    await tester.pump();
+    expect(await settings.loadSuitOrder(), isTrue);
+    expect(await settings.loadLeftHanded(), isFalse);
+    expect(await settings.loadWasteOnLeft(), isFalse);
+  });
+
+  testWidgets('Suit order shows ♠ ♥ ♣ ♦ on empty Foundations', (tester) async {
+    await _pumpKlondike(tester, settings: MemorySettingsStore(suitOrder: true));
+    await tester.tap(find.text('New Game'));
+    await tester.pump();
+    Finder foundation(int i) => find.byWidgetPredicate(
+      (w) => w is InteractivePile && w.pile == PileRef.foundation(i),
+    );
+    expect(
+      find.descendant(of: foundation(0), matching: find.text('♠')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: foundation(1), matching: find.text('♥')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: foundation(2), matching: find.text('♣')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: foundation(3), matching: find.text('♦')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('Suit order off leaves empty Foundations unlabeled', (
+    tester,
+  ) async {
+    await _pumpKlondike(tester);
+    await tester.tap(find.text('New Game'));
+    await tester.pump();
+    Finder foundation(int i) => find.byWidgetPredicate(
+      (w) => w is InteractivePile && w.pile == PileRef.foundation(i),
+    );
+    for (var i = 0; i < 4; i++) {
+      expect(
+        find.descendant(of: foundation(i), matching: find.text('♠')),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: foundation(i), matching: find.text('♥')),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: foundation(i), matching: find.text('♣')),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: foundation(i), matching: find.text('♦')),
+        findsNothing,
+      );
+    }
+  });
+
+  testWidgets('Suit order Resume puts Foundations in ♠ ♥ ♣ ♦ order', (
+    tester,
+  ) async {
+    final store = MemoryResumeStore();
+    await store.save(
+      GameMeta(
+        present: board(
+          foundations: [
+            [c('diamonds', 1)],
+            [c('clubs', 1)],
+            [c('hearts', 1)],
+            [c('spades', 1)],
+          ],
+        ),
+        past: const [],
+      ),
+    );
+    await _pumpKlondike(
+      tester,
+      store: store,
+      settings: MemorySettingsStore(suitOrder: true),
+    );
+    await tester.tap(find.text('Resume'));
+    await tester.pump();
+    Finder foundation(int i) => find.byWidgetPredicate(
+      (w) => w is InteractivePile && w.pile == PileRef.foundation(i),
+    );
+    expect(
+      find.descendant(of: foundation(0), matching: find.text('♠')),
+      findsWidgets,
+    );
+    expect(
+      find.descendant(of: foundation(1), matching: find.text('♥')),
+      findsWidgets,
+    );
+    expect(
+      find.descendant(of: foundation(2), matching: find.text('♣')),
+      findsWidgets,
+    );
+    expect(
+      find.descendant(of: foundation(3), matching: find.text('♦')),
+      findsWidgets,
+    );
+  });
+
+  testWidgets('Settings Debug is off by default and can turn on', (
+    tester,
+  ) async {
+    await _pumpKlondike(tester);
+    await tester.tap(find.text('Settings'));
+    await tester.pump();
+    expect(find.text('Debug'), findsOneWidget);
+    expect(find.text('Copy seed'), findsNothing);
+    await tester.tap(find.text('Debug'));
+    await tester.pump();
+    expect(find.text('Copy seed'), findsOneWidget);
+    expect(find.text('Deal clipboard seed'), findsOneWidget);
+    expect(find.text('Copy Game'), findsOneWidget);
+    expect(find.text('Load Game'), findsOneWidget);
+    expect(find.text('Copy moves'), findsOneWidget);
+  });
+
+  testWidgets('Debug persists independent of Draw three', (tester) async {
+    final settings = MemorySettingsStore();
+    await _pumpKlondike(tester, settings: settings);
+    await tester.tap(find.text('Settings'));
+    await tester.pump();
+    await tester.tap(find.text('Debug'));
+    await tester.pump();
+    expect(await settings.loadDebug(), isTrue);
+    expect(await settings.loadDrawThree(), isFalse);
+  });
+
+  testWidgets('Debug shows the current seed after New Game', (tester) async {
+    await _pumpKlondike(tester, settings: MemorySettingsStore(debug: true));
+    await tester.tap(find.text('New Game'));
+    await tester.pump();
+    final table = tester.widget<KlondikeTable>(find.byType(KlondikeTable));
+    final seed = table.meta.present.seed;
+    expect(seed, isNotNull);
+    expect(find.textContaining('Seed $seed'), findsWidgets);
+    await tester.tap(find.text('Start'));
+    await tester.pump();
+    await tester.tap(find.text('Settings'));
+    await tester.pump();
+    expect(find.textContaining('Seed $seed'), findsOneWidget);
+    expect(find.textContaining('Draw-one'), findsOneWidget);
+  });
+
+  testWidgets('Debug deals a clipboard seed', (tester) async {
+    _mockClipboard(tester, '42');
+    await _pumpKlondike(tester, settings: MemorySettingsStore(debug: true));
+    await tester.tap(find.text('Settings'));
+    await tester.pump();
+    await tester.tap(find.text('Deal clipboard seed'));
+    await tester.pump();
+    await tester.pump();
+    final table = tester.widget<KlondikeTable>(find.byType(KlondikeTable));
+    expect(table.meta.present.seed, 42);
+    expect(boardKey(table.meta.present), boardKey(dealGame(seed: 42)));
+  });
+
+  testWidgets('Debug Load Game restores a clipboard snapshot', (tester) async {
+    var meta = initMeta(seed: 7);
+    meta = reduceMeta(meta, const GameMetaAction(DrawAction()));
+    _mockClipboard(tester, encodeMeta(meta));
+    await _pumpKlondike(tester, settings: MemorySettingsStore(debug: true));
+    await tester.tap(find.text('Settings'));
+    await tester.pump();
+    await tester.ensureVisible(find.text('Load Game'));
+    await tester.pump();
+    await tester.tap(find.text('Load Game'));
+    await tester.pump();
+    await tester.pump();
+    final table = tester.widget<KlondikeTable>(find.byType(KlondikeTable));
+    expect(table.meta.present.seed, 7);
+    expect(table.meta.present.waste, isNotEmpty);
+    expect(boardKey(table.meta.present), boardKey(meta.present));
+  });
+
+  testWidgets('Debug Copy moves puts the Undo path on the clipboard', (
+    tester,
+  ) async {
+    var meta = initMeta(seed: 8);
+    meta = reduceMeta(meta, const GameMetaAction(DrawAction()));
+    _mockClipboard(tester, encodeMeta(meta));
+    await _pumpKlondike(tester, settings: MemorySettingsStore(debug: true));
+    await tester.tap(find.text('Settings'));
+    await tester.pump();
+    await tester.ensureVisible(find.text('Load Game'));
+    await tester.pump();
+    await tester.tap(find.text('Load Game'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.textContaining('1. Draw'), findsWidgets);
+    await tester.tap(find.text('Start'));
+    await tester.pump();
+    await tester.tap(find.text('Settings'));
+    await tester.pump();
+    await tester.ensureVisible(find.text('Copy moves'));
+    await tester.pump();
+    await tester.tap(find.text('Copy moves'));
+    await tester.pump();
+    expect(_clipboardText, contains('Seed 8'));
+    expect(_clipboardText, contains('1. Draw'));
+    expect(find.text('Copied moves'), findsOneWidget);
+  });
+}
