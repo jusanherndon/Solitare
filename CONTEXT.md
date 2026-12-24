@@ -9,8 +9,8 @@ A kind of solitaire the app can hold. Klondike is a variant. Draw-one and draw-t
 _Avoid_: game, mode, ruleset
 
 **Collection screen**:
-The screen the app opens to, titled Solitaire Collection. It lists the variants the player can start. Klondike is the only one.
-_Avoid_: home, menu, title screen, start screen
+The screen the app opens to. Each Variant has its own start page; swipe left or right to move between them. Klondike is playable. Spider is a stub.
+_Avoid_: home, menu, title screen
 
 **Game**:
 One deal of Klondike: Stock, Waste, four Foundations, and seven Tableau piles, from the opening layout until New Game, a win, or a loss.
@@ -41,7 +41,7 @@ Restoring an unfinished Game, including the Undo stack, from the Klondike start.
 _Avoid_: save, checkpoint, continue (as the feature name)
 
 **Klondike start**:
-The screen for starting a Klondike Game, reached from the Collection screen. Each variant has its own start screen. This one is only Klondike’s.
+The Klondike page on the Collection screen, for starting a Klondike Game. Each Variant has its own start page.
 _Avoid_: Start screen, home screen, home, menu, title screen
 
 **Settings**:

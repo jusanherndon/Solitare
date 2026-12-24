@@ -19,14 +19,24 @@ import 'game/settings_store.dart';
 import 'game/winning_deal.dart';
 import 'host.dart' as host;
 import 'ui/chrome/chrome_nav.dart';
-import 'ui/chrome/variant_a.dart';
+import 'ui/chrome/collection_screen.dart';
+import 'ui/chrome/chrome.dart';
 import 'ui/klondike_table.dart';
 
 void main() {
   runApp(KlondikePrototypeApp());
 }
 
-enum _Screen { start, about, settings, table, finish, finishing, win, loss }
+enum _Screen {
+  collection,
+  about,
+  settings,
+  table,
+  finish,
+  finishing,
+  win,
+  loss,
+}
 
 class KlondikePrototypeApp extends StatelessWidget {
   KlondikePrototypeApp({
@@ -85,7 +95,8 @@ class KlondikeSession extends StatefulWidget {
 }
 
 class _KlondikeSessionState extends State<KlondikeSession> {
-  _Screen _screen = _Screen.start;
+  _Screen _screen = _Screen.collection;
+  int _collectionPage = 0;
   GameMeta? _saved;
   GameMeta? _table;
   bool _confirm = false;
@@ -106,13 +117,24 @@ class _KlondikeSessionState extends State<KlondikeSession> {
   }
 
   Future<void> _boot() async {
-    final saved = await widget.store.load();
-    final drawThree = await widget.settings.loadDrawThree();
-    final fastFinish = await widget.settings.loadFastFinish();
-    final leftHanded = await widget.settings.loadLeftHanded();
-    final wasteOnLeft = await widget.settings.loadWasteOnLeft();
-    final suitOrder = await widget.settings.loadSuitOrder();
-    final debug = await widget.settings.loadDebug();
+    GameMeta? saved;
+    var drawThree = false;
+    var fastFinish = false;
+    var leftHanded = false;
+    var wasteOnLeft = false;
+    var suitOrder = false;
+    var debug = false;
+    try {
+      saved = await widget.store.load();
+      drawThree = await widget.settings.loadDrawThree();
+      fastFinish = await widget.settings.loadFastFinish();
+      leftHanded = await widget.settings.loadLeftHanded();
+      wasteOnLeft = await widget.settings.loadWasteOnLeft();
+      suitOrder = await widget.settings.loadSuitOrder();
+      debug = await widget.settings.loadDebug();
+    } on Object {
+      // File stores need dart:io; still open the Collection screen.
+    }
     if (!mounted) return;
     setState(() {
       _saved = saved == null
@@ -362,7 +384,10 @@ class _KlondikeSessionState extends State<KlondikeSession> {
       onCopyMoves: () {
         unawaited(_copyMoves());
       },
-      onBackToStart: () => setState(() => _screen = _Screen.start),
+      onBackToStart: () => setState(() {
+        _collectionPage = 0;
+        _screen = _Screen.collection;
+      }),
       onSupport: () {
         unawaited(widget.openUrl(host.supportMailto));
       },
@@ -376,7 +401,8 @@ class _KlondikeSessionState extends State<KlondikeSession> {
         unawaited(_clearSaved());
         setState(() {
           _table = null;
-          _screen = _Screen.start;
+          _collectionPage = 0;
+          _screen = _Screen.collection;
         });
       },
       onWinNewGame: _dealToTable,
@@ -385,7 +411,8 @@ class _KlondikeSessionState extends State<KlondikeSession> {
         unawaited(_clearSaved());
         setState(() {
           _table = null;
-          _screen = _Screen.start;
+          _collectionPage = 0;
+          _screen = _Screen.collection;
         });
       },
       onLossNewGame: _dealToTable,
@@ -416,7 +443,7 @@ class _KlondikeSessionState extends State<KlondikeSession> {
       child: Stack(
         children: [
           if (table != null &&
-              _screen != _Screen.start &&
+              _screen != _Screen.collection &&
               _screen != _Screen.about &&
               _screen != _Screen.settings)
             Stack(
@@ -436,21 +463,27 @@ class _KlondikeSessionState extends State<KlondikeSession> {
                     unawaited(_persistUnfinished(m));
                     setState(() {
                       _confirm = false;
-                      _screen = _Screen.start;
+                      _collectionPage = 0;
+                      _screen = _Screen.collection;
                     });
                   },
                   onRequestNewGame: () =>
                       _requestDeal(fromPool: false, wouldDiscard: true),
                 ),
-                if (_screen == _Screen.finish) VariantAFinish(nav: nav),
-                if (_screen == _Screen.win) VariantAWin(nav: nav),
-                if (_screen == _Screen.loss) VariantALoss(nav: nav),
+                if (_screen == _Screen.finish) FinishOverlay(nav: nav),
+                if (_screen == _Screen.win) WinOverlay(nav: nav),
+                if (_screen == _Screen.loss) LossOverlay(nav: nav),
               ],
             ),
-          if (_screen == _Screen.start) VariantAStart(nav: nav),
-          if (_screen == _Screen.about) VariantAAbout(nav: nav),
-          if (_screen == _Screen.settings) VariantASettings(nav: nav),
-          if (_confirm) VariantAConfirm(nav: nav),
+          if (_screen == _Screen.collection)
+            CollectionScreen(
+              nav: nav,
+              page: _collectionPage,
+              onPage: (i) => _collectionPage = i,
+            ),
+          if (_screen == _Screen.about) AboutScreen(nav: nav),
+          if (_screen == _Screen.settings) SettingsScreen(nav: nav),
+          if (_confirm) ConfirmOverlay(nav: nav),
         ],
       ),
     );

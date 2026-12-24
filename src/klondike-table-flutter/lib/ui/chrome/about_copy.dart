@@ -2,8 +2,11 @@
 library;
 
 const aboutAppName = 'Klondike Solitaire';
+const collectionTitle = 'Solitaire Collection';
+const klondikeStartTitle = 'Klondike';
+const spiderStartTitle = 'Spider';
 const aboutPublisher = 'Justin Herndon';
-const aboutVersion = 'Version 0.0.0';
+const aboutVersion = 'Version 0.1.0';
 const aboutSupport = 'jherndon111@gmail.com';
 const aboutSource = 'github.com/jusanherndon/Solitare';
 const aboutPrivacy = 'Privacy Policy';

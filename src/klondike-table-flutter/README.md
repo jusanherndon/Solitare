@@ -1,6 +1,6 @@
 # Klondike Solitaire
 
-Phone app. Felt-banner chrome (start, About, win, loss) plus layout A table and a bottom thumb dock (**Hint**, **Undo**, **New Game**, **Start**).
+Phone app for Solitaire Collection. Felt-banner chrome (Collection start pages, About, win, loss) plus layout A table and a bottom thumb dock (**Hint**, **Undo**, **New Game**, **Start**).
 
 ## Run
 
@@ -24,7 +24,7 @@ iOS needs **macOS and Xcode**. This tree has no iOS plugins, so CocoaPods is not
 
 **Physical iPhone, unplug and play** (the APK-sideload counterpart): same signing as above, then `flutter build ipa --export-method development` and USB `flutter install --use-application-binary=build/ios/ipa/klondike_table.ipa`. Do not use plain `flutter build ipa` (App Store export). Wireless install is unreliable; use USB. The first time on a **new** phone, if it will not launch: Settings → General → VPN & Device Management → trust the developer. Then unplug and tap **Klondike Table**. A free Apple ID is enough. The development profile expires after **7 days** — rebuild and reinstall. The paid Apple Developer Program is only for TestFlight / App Store. Details: [ios-disconnected-device-install.md](../../docs/research/ios-disconnected-device-install.md).
 
-First launch: **New Game** or **About**. **Resume** appears after you leave an unfinished Game via **Start**. Win/loss end the Game (no Resume). New Game confirms when it would discard an unfinished Game.
+First launch: the **Collection screen** on the **Klondike** start page. Swipe or tap the page dots to reach the **Spider** stub. **New Game**, **Winning deal**, **Settings**, and **About** live on Klondike. **Resume** appears after you leave an unfinished Game via **Start**. Win/loss end the Game (no Resume). New Game confirms when it would discard an unfinished Game. Version **0.1.0**.
 
 Cards are still placeholder faces/backs; About already credits Fomin/Atlas. Portrait and landscape both put Foundations on the left and Stock/Waste on the right; **Left-handed** in Settings restores that pair on the left. **Waste on left** puts Waste to the left of Stock in both layouts.
 
