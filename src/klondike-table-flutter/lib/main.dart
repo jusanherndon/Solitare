@@ -19,7 +19,8 @@ import 'game/settings_store.dart';
 import 'game/winning_deal.dart';
 import 'host.dart' as host;
 import 'ui/chrome/chrome_nav.dart';
-import 'ui/chrome/variant_a.dart';
+import 'ui/chrome/collection_screen.dart';
+import 'ui/chrome/chrome.dart';
 import 'ui/klondike_table.dart';
 
 void main() {
@@ -28,7 +29,6 @@ void main() {
 
 enum _Screen {
   collection,
-  start,
   about,
   settings,
   table,
@@ -96,6 +96,7 @@ class KlondikeSession extends StatefulWidget {
 
 class _KlondikeSessionState extends State<KlondikeSession> {
   _Screen _screen = _Screen.collection;
+  int _collectionPage = 0;
   GameMeta? _saved;
   GameMeta? _table;
   bool _confirm = false;
@@ -300,8 +301,6 @@ class _KlondikeSessionState extends State<KlondikeSession> {
     return ChromeNav(
       showResume: _saved != null,
       bottomInset: MediaQuery.paddingOf(context).bottom,
-      onOpenKlondike: () => setState(() => _screen = _Screen.start),
-      onBackToCollection: () => setState(() => _screen = _Screen.collection),
       onNewGame: () =>
           _requestDeal(fromPool: false, wouldDiscard: _saved != null),
       onWinningDeal: () =>
@@ -385,7 +384,10 @@ class _KlondikeSessionState extends State<KlondikeSession> {
       onCopyMoves: () {
         unawaited(_copyMoves());
       },
-      onBackToStart: () => setState(() => _screen = _Screen.start),
+      onBackToStart: () => setState(() {
+        _collectionPage = 0;
+        _screen = _Screen.collection;
+      }),
       onSupport: () {
         unawaited(widget.openUrl(host.supportMailto));
       },
@@ -399,7 +401,8 @@ class _KlondikeSessionState extends State<KlondikeSession> {
         unawaited(_clearSaved());
         setState(() {
           _table = null;
-          _screen = _Screen.start;
+          _collectionPage = 0;
+          _screen = _Screen.collection;
         });
       },
       onWinNewGame: _dealToTable,
@@ -408,7 +411,8 @@ class _KlondikeSessionState extends State<KlondikeSession> {
         unawaited(_clearSaved());
         setState(() {
           _table = null;
-          _screen = _Screen.start;
+          _collectionPage = 0;
+          _screen = _Screen.collection;
         });
       },
       onLossNewGame: _dealToTable,
@@ -440,7 +444,6 @@ class _KlondikeSessionState extends State<KlondikeSession> {
         children: [
           if (table != null &&
               _screen != _Screen.collection &&
-              _screen != _Screen.start &&
               _screen != _Screen.about &&
               _screen != _Screen.settings)
             Stack(
@@ -460,22 +463,27 @@ class _KlondikeSessionState extends State<KlondikeSession> {
                     unawaited(_persistUnfinished(m));
                     setState(() {
                       _confirm = false;
-                      _screen = _Screen.start;
+                      _collectionPage = 0;
+                      _screen = _Screen.collection;
                     });
                   },
                   onRequestNewGame: () =>
                       _requestDeal(fromPool: false, wouldDiscard: true),
                 ),
-                if (_screen == _Screen.finish) VariantAFinish(nav: nav),
-                if (_screen == _Screen.win) VariantAWin(nav: nav),
-                if (_screen == _Screen.loss) VariantALoss(nav: nav),
+                if (_screen == _Screen.finish) FinishOverlay(nav: nav),
+                if (_screen == _Screen.win) WinOverlay(nav: nav),
+                if (_screen == _Screen.loss) LossOverlay(nav: nav),
               ],
             ),
-          if (_screen == _Screen.collection) VariantACollection(nav: nav),
-          if (_screen == _Screen.start) VariantAStart(nav: nav),
-          if (_screen == _Screen.about) VariantAAbout(nav: nav),
-          if (_screen == _Screen.settings) VariantASettings(nav: nav),
-          if (_confirm) VariantAConfirm(nav: nav),
+          if (_screen == _Screen.collection)
+            CollectionScreen(
+              nav: nav,
+              page: _collectionPage,
+              onPage: (i) => _collectionPage = i,
+            ),
+          if (_screen == _Screen.about) AboutScreen(nav: nav),
+          if (_screen == _Screen.settings) SettingsScreen(nav: nav),
+          if (_confirm) ConfirmOverlay(nav: nav),
         ],
       ),
     );

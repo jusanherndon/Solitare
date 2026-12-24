@@ -69,35 +69,31 @@ Future<void> _pumpKlondike(
     settings: settings,
     winningDealRandom: winningDealRandom,
   );
-  await tester.tap(find.text('Klondike'));
-  await tester.pump();
 }
 
 void main() {
-  testWidgets('Collection screen lists Klondike and does not start a Game', (
+  testWidgets('Collection opens on Klondike start and does not deal a Game', (
     tester,
   ) async {
     await _pumpApp(tester);
-    expect(find.text('Solitaire Collection'), findsOneWidget);
     expect(find.text('Klondike'), findsOneWidget);
-    expect(find.text('New Game'), findsNothing);
+    expect(find.text('New Game'), findsOneWidget);
+    expect(find.text('Winning deal'), findsOneWidget);
+    expect(find.text('Play'), findsNothing);
     expect(find.text('Resume'), findsNothing);
     expect(find.text('Undo'), findsNothing);
+    expect(find.text('PROTOTYPE'), findsNothing);
   });
 
-  testWidgets('Unfinished Game stays on Collection until Klondike start', (
+  testWidgets('Unfinished Game shows Resume on the Klondike Collection page', (
     tester,
   ) async {
     final store = MemoryResumeStore();
     await store.save(GameMeta(present: dealGame(seed: 3), past: const []));
     await _pumpApp(tester, store: store);
-    expect(find.text('Solitaire Collection'), findsOneWidget);
-    expect(find.text('Resume'), findsNothing);
-    expect(find.text('Undo'), findsNothing);
-    await tester.tap(find.text('Klondike'));
-    await tester.pump();
     expect(find.text('Klondike'), findsOneWidget);
     expect(find.text('Resume'), findsOneWidget);
+    expect(find.text('Undo'), findsNothing);
   });
 
   testWidgets('Klondike start shows New Game and About, not Resume', (
@@ -109,18 +105,46 @@ void main() {
     expect(find.text('Winning deal'), findsOneWidget);
     expect(find.text('About'), findsOneWidget);
     expect(find.text('Settings'), findsOneWidget);
-    expect(find.text('Collection'), findsOneWidget);
     expect(find.text('Resume'), findsNothing);
     expect(find.text('Undo'), findsNothing);
-    expect(find.text('A — Felt banner'), findsNothing);
   });
 
-  testWidgets('Collection returns from Klondike start', (tester) async {
-    await _pumpKlondike(tester);
-    await tester.tap(find.text('Collection'));
+  testWidgets('Tapping the Spider page dot opens the Spider start stub', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+    await tester.tap(find.byKey(const ValueKey('collection-page-1')));
+    await tester.pumpAndSettle();
+    expect(find.text('Spider'), findsOneWidget);
+    expect(find.text('Spider stub — play is not built yet.'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('collection-page-0')));
+    await tester.pumpAndSettle();
+    expect(find.text('Klondike'), findsOneWidget);
+    expect(find.text('Winning deal'), findsOneWidget);
+  });
+
+  testWidgets('Swipe to Spider shows the Spider start stub', (tester) async {
+    await _pumpApp(tester);
+    await tester.fling(find.byType(PageView), const Offset(-400, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text('Spider'), findsOneWidget);
+    expect(find.text('New Game'), findsOneWidget);
+    expect(find.text('Spider stub — play is not built yet.'), findsOneWidget);
+    await tester.tap(find.text('New Game'));
     await tester.pump();
-    expect(find.text('Solitaire Collection'), findsOneWidget);
-    expect(find.text('New Game'), findsNothing);
+    expect(find.text('Undo'), findsNothing);
+    expect(find.text('Spider stub — play is not built yet.'), findsOneWidget);
+  });
+
+  testWidgets('Start returns to the Klondike Collection page', (tester) async {
+    await _pumpKlondike(tester);
+    await tester.tap(find.text('New Game'));
+    await tester.pump();
+    await tester.tap(find.text('Start'));
+    await tester.pump();
+    expect(find.text('Klondike'), findsOneWidget);
+    expect(find.text('Resume'), findsOneWidget);
+    expect(find.text('New Game'), findsOneWidget);
   });
 
   testWidgets('New Game deals onto the table with chrome', (tester) async {
@@ -140,7 +164,6 @@ void main() {
     await tester.tap(find.text('Start'));
     await tester.pump();
     expect(find.text('Klondike'), findsOneWidget);
-    expect(find.text('Collection'), findsOneWidget);
     expect(find.text('Resume'), findsOneWidget);
     await tester.tap(find.text('Resume'));
     await tester.pump();

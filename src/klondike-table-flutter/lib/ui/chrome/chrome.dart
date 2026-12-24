@@ -1,4 +1,4 @@
-/// Felt banner chrome — spec look A.
+/// Felt-banner chrome: About, Settings, Finish, win, loss, and discard confirm.
 library;
 
 import 'package:flutter/foundation.dart';
@@ -11,159 +11,15 @@ import 'fx.dart';
 const _felt = Color(0xFF1F6B45);
 const _cream = Color(0xFFF7F3EA);
 
-class VariantACollection extends StatelessWidget {
-  const VariantACollection({super.key, required this.nav});
+class AboutScreen extends StatefulWidget {
+  const AboutScreen({super.key, required this.nav});
   final ChromeNav nav;
 
   @override
-  Widget build(BuildContext context) {
-    return _FeltBanner(
-      nav: nav,
-      title: collectionTitle,
-      actions: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _BannerBtn('Klondike', filled: true, onTap: nav.onOpenKlondike),
-        ],
-      ),
-    );
-  }
+  State<AboutScreen> createState() => _AboutScreenState();
 }
 
-class VariantAStart extends StatelessWidget {
-  const VariantAStart({super.key, required this.nav});
-  final ChromeNav nav;
-
-  @override
-  Widget build(BuildContext context) {
-    final actions = Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _dealButtons(
-          onNewGame: nav.onNewGame,
-          onWinningDeal: nav.onWinningDeal,
-          newFilled: true,
-        ),
-        if (nav.showResume) ...[
-          const SizedBox(height: 10),
-          _BannerBtn('Resume', onTap: nav.onResume),
-        ],
-        const SizedBox(height: 10),
-        _BannerBtn('Settings', onTap: nav.onSettings),
-        const SizedBox(height: 10),
-        _BannerBtn('About', onTap: nav.onAbout),
-      ],
-    );
-    return ColoredBox(
-      color: _felt,
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          28,
-          MediaQuery.paddingOf(context).top + 12,
-          28,
-          nav.bottomInset + 16,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                _BannerBtn('Collection', onTap: nav.onBackToCollection),
-              ],
-            ),
-            Expanded(
-              child: _FeltBannerBody(
-                title: klondikeStartTitle,
-                actions: actions,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _FeltBanner extends StatelessWidget {
-  const _FeltBanner({
-    required this.nav,
-    required this.title,
-    required this.actions,
-  });
-
-  final ChromeNav nav;
-  final String title;
-  final Widget actions;
-
-  @override
-  Widget build(BuildContext context) {
-    return ColoredBox(
-      color: _felt,
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          28,
-          MediaQuery.paddingOf(context).top + 24,
-          28,
-          nav.bottomInset + 16,
-        ),
-        child: _FeltBannerBody(title: title, actions: actions),
-      ),
-    );
-  }
-}
-
-class _FeltBannerBody extends StatelessWidget {
-  const _FeltBannerBody({required this.title, required this.actions});
-
-  final String title;
-  final Widget actions;
-
-  @override
-  Widget build(BuildContext context) {
-    final wide =
-        MediaQuery.sizeOf(context).width > MediaQuery.sizeOf(context).height;
-    final titleText = Text(
-      title,
-      textAlign: wide ? TextAlign.left : TextAlign.center,
-      style: const TextStyle(
-        color: _cream,
-        fontSize: 32,
-        fontWeight: FontWeight.w800,
-        height: 1.1,
-      ),
-    );
-    if (wide) {
-      return Row(
-        children: [
-          Expanded(child: titleText),
-          const SizedBox(width: 24),
-          SizedBox(width: 280, child: actions),
-        ],
-      );
-    }
-    return Column(
-      children: [
-        const Spacer(),
-        titleText,
-        const Spacer(),
-        actions,
-        const Spacer(),
-      ],
-    );
-  }
-}
-
-class VariantAAbout extends StatefulWidget {
-  const VariantAAbout({super.key, required this.nav});
-  final ChromeNav nav;
-
-  @override
-  State<VariantAAbout> createState() => _VariantAAboutState();
-}
-
-class _VariantAAboutState extends State<VariantAAbout> {
+class _AboutScreenState extends State<AboutScreen> {
   bool _licenses = false;
 
   @override
@@ -251,8 +107,8 @@ class _VariantAAboutState extends State<VariantAAbout> {
   );
 }
 
-class VariantASettings extends StatelessWidget {
-  const VariantASettings({super.key, required this.nav});
+class SettingsScreen extends StatelessWidget {
+  const SettingsScreen({super.key, required this.nav});
   final ChromeNav nav;
 
   @override
@@ -410,8 +266,8 @@ class _SettingsToggle extends StatelessWidget {
   }
 }
 
-class VariantAFinish extends StatelessWidget {
-  const VariantAFinish({super.key, required this.nav});
+class FinishOverlay extends StatelessWidget {
+  const FinishOverlay({super.key, required this.nav});
   final ChromeNav nav;
 
   @override
@@ -457,8 +313,8 @@ class VariantAFinish extends StatelessWidget {
   }
 }
 
-class VariantAWin extends StatelessWidget {
-  const VariantAWin({super.key, required this.nav});
+class WinOverlay extends StatelessWidget {
+  const WinOverlay({super.key, required this.nav});
   final ChromeNav nav;
 
   @override
@@ -512,8 +368,8 @@ class VariantAWin extends StatelessWidget {
   }
 }
 
-class VariantALoss extends StatelessWidget {
-  const VariantALoss({super.key, required this.nav});
+class LossOverlay extends StatelessWidget {
+  const LossOverlay({super.key, required this.nav});
   final ChromeNav nav;
 
   @override
@@ -626,8 +482,8 @@ class _BannerBtn extends StatelessWidget {
   }
 }
 
-class VariantAConfirm extends StatelessWidget {
-  const VariantAConfirm({super.key, required this.nav});
+class ConfirmOverlay extends StatelessWidget {
+  const ConfirmOverlay({super.key, required this.nav});
   final ChromeNav nav;
 
   @override

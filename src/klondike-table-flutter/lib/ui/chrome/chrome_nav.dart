@@ -4,8 +4,6 @@ class ChromeNav {
   const ChromeNav({
     required this.showResume,
     required this.bottomInset,
-    required this.onOpenKlondike,
-    required this.onBackToCollection,
     required this.onNewGame,
     required this.onWinningDeal,
     required this.onResume,
@@ -50,8 +48,6 @@ class ChromeNav {
 
   final bool showResume;
   final double bottomInset;
-  final VoidCallback onOpenKlondike;
-  final VoidCallback onBackToCollection;
   final VoidCallback onNewGame;
   final VoidCallback onWinningDeal;
   final VoidCallback onResume;
