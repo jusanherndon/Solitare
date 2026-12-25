@@ -18,9 +18,14 @@ abstract class SettingsStore {
   Future<void> saveDebug(bool debug);
   Future<int> loadSpiderSuits();
   Future<void> saveSpiderSuits(int suits);
+  Future<String> loadLastVariant();
+  Future<void> saveLastVariant(String variantId);
 }
 
 int normalizeSpiderSuits(int suits) => suits == 2 || suits == 4 ? suits : 1;
+
+String normalizeLastVariant(String? variantId) =>
+    variantId == 'spider' ? 'spider' : 'klondike';
 
 class MemorySettingsStore implements SettingsStore {
   MemorySettingsStore({
@@ -31,13 +36,15 @@ class MemorySettingsStore implements SettingsStore {
     bool suitOrder = false,
     bool debug = false,
     int spiderSuits = 1,
+    String lastVariant = 'klondike',
   }) : _drawThree = drawThree,
        _fastFinish = fastFinish,
        _leftHanded = leftHanded,
        _wasteOnLeft = wasteOnLeft,
        _suitOrder = suitOrder,
        _debug = debug,
-       _spiderSuits = normalizeSpiderSuits(spiderSuits);
+       _spiderSuits = normalizeSpiderSuits(spiderSuits),
+       _lastVariant = normalizeLastVariant(lastVariant);
 
   bool _drawThree;
   bool _fastFinish;
@@ -46,6 +53,7 @@ class MemorySettingsStore implements SettingsStore {
   bool _suitOrder;
   bool _debug;
   int _spiderSuits;
+  String _lastVariant;
 
   @override
   Future<bool> loadDrawThree() async => _drawThree;
@@ -92,6 +100,13 @@ class MemorySettingsStore implements SettingsStore {
   @override
   Future<void> saveSpiderSuits(int suits) async =>
       _spiderSuits = normalizeSpiderSuits(suits);
+
+  @override
+  Future<String> loadLastVariant() async => _lastVariant;
+
+  @override
+  Future<void> saveLastVariant(String variantId) async =>
+      _lastVariant = normalizeLastVariant(variantId);
 }
 
 class FileSettingsStore implements SettingsStore {
@@ -109,6 +124,7 @@ class FileSettingsStore implements SettingsStore {
       'suitOrder': false,
       'debug': false,
       'spiderSuits': 1,
+      'lastVariant': 'klondike',
     };
     final file = await _file();
     if (!file.existsSync()) return Map<String, Object?>.from(defaults);
@@ -120,6 +136,10 @@ class FileSettingsStore implements SettingsStore {
           e.key: e.key == 'spiderSuits'
               ? normalizeSpiderSuits(
                   decoded[e.key] is int ? decoded[e.key] as int : 1,
+                )
+              : e.key == 'lastVariant'
+              ? normalizeLastVariant(
+                  decoded[e.key] is String ? decoded[e.key] as String : null,
                 )
               : decoded[e.key] == true,
       };
@@ -140,6 +160,11 @@ class FileSettingsStore implements SettingsStore {
         'debug': values['debug'] == true,
         'spiderSuits': normalizeSpiderSuits(
           values['spiderSuits'] is int ? values['spiderSuits'] as int : 1,
+        ),
+        'lastVariant': normalizeLastVariant(
+          values['lastVariant'] is String
+              ? values['lastVariant'] as String
+              : null,
         ),
       }),
     );
@@ -214,6 +239,17 @@ class FileSettingsStore implements SettingsStore {
   Future<void> saveSpiderSuits(int suits) async {
     final values = await _load();
     values['spiderSuits'] = normalizeSpiderSuits(suits);
+    await _save(values);
+  }
+
+  @override
+  Future<String> loadLastVariant() async =>
+      normalizeLastVariant((await _load())['lastVariant'] as String?);
+
+  @override
+  Future<void> saveLastVariant(String variantId) async {
+    final values = await _load();
+    values['lastVariant'] = normalizeLastVariant(variantId);
     await _save(values);
   }
 }

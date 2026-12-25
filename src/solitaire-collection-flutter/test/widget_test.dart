@@ -72,6 +72,24 @@ Future<void> _pumpKlondike(
 }
 
 void main() {
+  testWidgets('Relaunch opens the last Variant that was played', (
+    tester,
+  ) async {
+    final settings = MemorySettingsStore();
+    await _pumpApp(tester, settings: settings);
+    await tester.tap(find.byKey(const ValueKey('collection-page-1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New Game'));
+    await tester.pump();
+    expect(find.text('Hint'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await _pumpApp(tester, settings: settings);
+    await tester.pump();
+    expect(find.text('Spider'), findsOneWidget);
+    expect(find.text('Klondike'), findsNothing);
+  });
+
   testWidgets('Collection opens on Klondike start and does not deal a Game', (
     tester,
   ) async {

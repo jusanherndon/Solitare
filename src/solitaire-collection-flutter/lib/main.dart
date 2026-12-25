@@ -147,6 +147,7 @@ class _CollectionSessionState extends State<CollectionSession> {
     var suitOrder = false;
     var debug = false;
     var spiderSuits = 1;
+    var lastVariant = klondikeVariantId;
     try {
       saved = await widget.store.load(klondikeVariantId);
       spiderSaved = await widget.store.loadSpider();
@@ -157,6 +158,7 @@ class _CollectionSessionState extends State<CollectionSession> {
       suitOrder = await widget.settings.loadSuitOrder();
       debug = await widget.settings.loadDebug();
       spiderSuits = await widget.settings.loadSpiderSuits();
+      lastVariant = await widget.settings.loadLastVariant();
     } on Object {
       // File stores need dart:io; still open the Collection screen.
     }
@@ -173,8 +175,16 @@ class _CollectionSessionState extends State<CollectionSession> {
       _suitOrder = suitOrder;
       _debug = debug;
       _spiderSuits = spiderSuits;
+      _collectionPage = lastVariant == spiderVariantId ? 1 : 0;
+      _playVariant = lastVariant == spiderVariantId
+          ? spiderVariantId
+          : klondikeVariantId;
       _booted = true;
     });
+  }
+
+  Future<void> _rememberVariant(String variantId) {
+    return widget.settings.saveLastVariant(variantId);
   }
 
   Future<void> _persistUnfinished(GameMeta meta) async {
@@ -213,6 +223,7 @@ class _CollectionSessionState extends State<CollectionSession> {
       drawType: drawType,
       suitOrderedFoundations: _suitOrder,
     );
+    unawaited(_rememberVariant(klondikeVariantId));
     setState(() {
       _playVariant = klondikeVariantId;
       _table = meta;
@@ -233,6 +244,7 @@ class _CollectionSessionState extends State<CollectionSession> {
           )
         : seed ?? DateTime.now().millisecondsSinceEpoch;
     final meta = _spider.deal(seed: used, suitCount: _suitCount);
+    unawaited(_rememberVariant(spiderVariantId));
     setState(() {
       _playVariant = spiderVariantId;
       _spiderTable = meta;
@@ -459,6 +471,7 @@ class _CollectionSessionState extends State<CollectionSession> {
         if (_onSpiderPage) {
           final saved = _spiderSaved;
           if (saved == null) return;
+          unawaited(_rememberVariant(spiderVariantId));
           _playVariant = spiderVariantId;
           _spiderTable = saved;
           _table = null;
@@ -468,6 +481,7 @@ class _CollectionSessionState extends State<CollectionSession> {
         final saved = _saved;
         if (saved == null) return;
         final table = _klondike.applySuitOrder(saved, _suitOrder);
+        unawaited(_rememberVariant(klondikeVariantId));
         _playVariant = klondikeVariantId;
         _table = table;
         _spiderTable = null;

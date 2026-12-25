@@ -24,6 +24,13 @@ void main() {
     expect(game.completed, isEmpty);
   });
 
+  test('2-suit decks use Spades and Hearts', () {
+    expect(buildSpiderDeck(SuitCount.two).map((card) => card.suit).toSet(), {
+      'spades',
+      'hearts',
+    });
+  });
+
   test('1-suit, 2-suit, and 4-suit decks use 104 unique cards', () {
     for (final suitCount in SuitCount.values) {
       final deck = buildSpiderDeck(suitCount);

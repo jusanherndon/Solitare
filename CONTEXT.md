@@ -9,7 +9,7 @@ A kind of solitaire the app can hold. Klondike and Spider are variants. Draw-one
 _Avoid_: game, mode, ruleset
 
 **Collection screen**:
-The screen the app opens to. Each Variant has its own start page; swipe left or right to move between them. Klondike and Spider are playable.
+The screen the app opens to. Each Variant has its own start page; swipe left or right to move between them. Klondike and Spider are playable. First launch opens Klondike. After that the app opens on the last Variant that was played.
 _Avoid_: home, menu, title screen
 
 **Game**:
@@ -69,7 +69,7 @@ A Spider Game type that uses one suit.
 _Avoid_: easy spider, single suit (as the type name)
 
 **2-suit**:
-A Spider Game type that uses two suits.
+A Spider Game type that uses Spades and Hearts.
 _Avoid_: medium spider
 
 **4-suit**:
