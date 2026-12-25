@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:solitaire_collection/spider/deal.dart';
+import 'package:solitaire_collection/spider/hint.dart';
 import 'package:solitaire_collection/spider/history.dart';
 import 'package:solitaire_collection/spider/loss.dart';
 import 'package:solitaire_collection/spider/reducer.dart';
@@ -172,7 +173,7 @@ void main() {
     expect(undone.present.tableau[1].single.rank, 9);
   });
 
-  test('Loss is no Tableau move and no Stock deal', () {
+  test('Loss is no useful Tableau move and no Stock deal', () {
     final stuck = board(
       tableau: [
         for (var i = 0; i < 10; i++) [c('spades', 13, id: 'k$i')],
@@ -189,5 +190,63 @@ void main() {
       ],
     );
     expect(isLoss(canDeal), isFalse);
+  });
+
+  test(
+    'Loss when Stock is empty and every remaining play is an idle same-suit rehome',
+    () {
+      var meta = GameMeta(
+        present: dealGame(seed: 1798158234641, suitCount: SuitCount.one),
+        past: const [],
+      );
+      for (var i = 0; i < 80; i++) {
+        if (isLoss(meta.present) || meta.present.won) break;
+        final hints = hintCycle(meta.present);
+        if (hints.isEmpty) {
+          expect(canDealStock(meta.present), isTrue);
+          meta = reduceMeta(meta, const GameMetaAction(DealAction()));
+          continue;
+        }
+        final play = hints.first;
+        meta = reduceMeta(
+          meta,
+          GameMetaAction(
+            DropAction(play.onto, from: play.from, cardIndex: play.cardIndex),
+          ),
+        );
+      }
+      expect(meta.present.won, isFalse);
+      expect(meta.present.stock, isEmpty);
+      expect(hintCycle(meta.present), isEmpty);
+      expect(canDealStock(meta.present), isFalse);
+      expect(hasTableauMove(meta.present), isTrue);
+      expect(isLoss(meta.present), isTrue);
+    },
+  );
+
+  test('Idle Ace hop from one Two to another does not block Loss', () {
+    final state = board(
+      tableau: [
+        [c('spades', 2, id: '2a'), c('spades', 1, id: 'as')],
+        [c('spades', 2, id: '2b')],
+        [c('spades', 7, id: '7s')],
+        for (var i = 3; i < 10; i++) [c('spades', 13, id: 'k$i')],
+      ],
+    );
+    expect(hasTableauMove(state), isTrue);
+    expect(canDealStock(state), isFalse);
+    expect(isLoss(state), isTrue);
+  });
+
+  test('A suit-building rehome still blocks Loss', () {
+    final state = board(
+      tableau: [
+        [c('spades', 2, id: '2a'), c('spades', 1, id: 'as')],
+        [c('spades', 3, id: '3s'), c('spades', 2, id: '2b')],
+        for (var i = 2; i < 10; i++) [c('spades', 13, id: 'k$i')],
+      ],
+    );
+    expect(canDealStock(state), isFalse);
+    expect(isLoss(state), isFalse);
   });
 }

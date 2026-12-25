@@ -15,8 +15,10 @@ import 'package:solitaire_collection/klondike/winning_deal.dart';
 import 'package:solitaire_collection/main.dart';
 import 'package:solitaire_collection/shared/ui/interactive_pile.dart';
 import 'package:solitaire_collection/klondike/table.dart';
+import 'package:solitaire_collection/spider/history.dart' as spider;
 
 import 'board.dart';
+import 'spider_board.dart' as spider_board;
 
 String? _clipboardText;
 
@@ -181,6 +183,35 @@ void main() {
     await tester.tap(find.text('Resume'));
     await tester.pump();
     expect(find.text('Undo'), findsOneWidget);
+  });
+
+  testWidgets('Spider idle rehome Loss shows You lost', (tester) async {
+    final store = MemoryResumeStore();
+    await store.saveSpider(
+      spider.GameMeta(
+        present: spider_board.board(
+          tableau: [
+            [
+              spider_board.c('spades', 2, id: '2a'),
+              spider_board.c('spades', 1, id: 'as'),
+            ],
+            [spider_board.c('spades', 2, id: '2b')],
+            [spider_board.c('spades', 7, id: '7s')],
+            for (var i = 3; i < 10; i++)
+              [spider_board.c('spades', 13, id: 'k$i')],
+          ],
+        ),
+        past: const [],
+      ),
+    );
+    await _pumpApp(
+      tester,
+      store: store,
+      settings: MemorySettingsStore(lastVariant: 'spider'),
+    );
+    await tester.tap(find.text('Resume'));
+    await tester.pump();
+    expect(find.text('You lost.'), findsOneWidget);
   });
 
   testWidgets('Spider Settings shows suit counts and hides Klondike ones', (

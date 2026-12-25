@@ -190,6 +190,67 @@ bool hasTableauMove(GameState state) {
   return false;
 }
 
+/// Face-up same-suit descending suffix length.
+int sameSuitSuffixLength(List<PlayingCard> pile) {
+  if (pile.isEmpty || !pile.last.faceUp) return 0;
+  var n = 1;
+  for (var i = pile.length - 2; i >= 0; i--) {
+    final parent = pile[i];
+    final child = pile[i + 1];
+    if (!parent.faceUp) break;
+    if (parent.suit != child.suit) break;
+    if (child.rank != parent.rank - 1) break;
+    n++;
+  }
+  return n;
+}
+
+bool tableauMoveLengthensSuitRun(
+  GameState state,
+  int from,
+  int cardIndex,
+  int onto,
+) {
+  final moving = state.tableau[from].sublist(cardIndex);
+  return sameSuitSuffixLength([...state.tableau[onto], ...moving]) >
+      sameSuitSuffixLength(state.tableau[from]);
+}
+
+/// Same-suit run already on its parent, hopped onto another card of that
+/// rank, without finishing a King-to-Ace run or growing a suit sequence.
+bool isIdleSameSuitRehome(GameState state, int from, int cardIndex, int onto) {
+  if (cardIndex <= 0) return false;
+  final pile = state.tableau[from];
+  if (cardIndex >= pile.length) return false;
+  final parent = pile[cardIndex - 1];
+  final moving = pile[cardIndex];
+  if (!parent.faceUp) return false;
+  if (parent.suit != moving.suit) return false;
+  if (parent.rank != moving.rank + 1) return false;
+  final dest = state.tableau[onto];
+  if (dest.isEmpty) return false;
+  if (dest.last.rank != parent.rank) return false;
+  if (completedRunAt([...dest, ...pile.sublist(cardIndex)])) return false;
+  return !tableauMoveLengthensSuitRun(state, from, cardIndex, onto);
+}
+
+bool hasProgressTableauMove(GameState state) {
+  for (var from = 0; from < state.tableau.length; from++) {
+    final pile = state.tableau[from];
+    for (var idx = 0; idx < pile.length; idx++) {
+      if (!tableauRunIsLegal(pile, idx)) continue;
+      final moving = pile.sublist(idx);
+      for (var onto = 0; onto < state.tableau.length; onto++) {
+        if (onto == from) continue;
+        if (!canMoveOnto(moving, PileRef.tableau(onto), state)) continue;
+        if (isIdleSameSuitRehome(state, from, idx, onto)) continue;
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 bool completedRunAt(List<PlayingCard> pile) {
   if (pile.length < 13) return false;
   final start = pile.length - 13;
