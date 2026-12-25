@@ -56,22 +56,21 @@ bool _beam(GameState start, {required int maxNodes}) {
 
 bool _dfs(GameState start, {required int maxNodes}) {
   final seen = <String>{};
+  final stack = <GameState>[start];
   var nodes = 0;
-
-  bool dfs(GameState state) {
-    if (state.won) return true;
+  while (stack.isNotEmpty) {
     if (nodes >= maxNodes) return false;
+    final state = stack.removeLast();
+    if (state.won) return true;
     nodes++;
-    if (isLoss(state)) return false;
-    if (!seen.add(boardKey(state))) return false;
-    for (final next in _successors(state)) {
-      if (dfs(next)) return true;
-      if (nodes >= maxNodes) return false;
+    if (isLoss(state)) continue;
+    if (!seen.add(boardKey(state))) continue;
+    final nexts = _successors(state);
+    for (var i = nexts.length - 1; i >= 0; i--) {
+      stack.add(nexts[i]);
     }
-    return false;
   }
-
-  return dfs(start);
+  return false;
 }
 
 List<GameState> _successors(GameState state) {
