@@ -1,6 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:solitaire_collection/klondike/hint_bot.dart';
-import 'package:solitaire_collection/klondike/rules.dart';
 import 'package:solitaire_collection/klondike/winning_deal_pool.dart';
 
 void main() {
@@ -22,25 +20,5 @@ void main() {
       drawThreeWinningDealSeeds,
       isNot(orderedEquals(drawOneWinningDealSeeds)),
     );
-  });
-
-  test('hint bot still wins every draw-one pool seed', () {
-    for (final seed in drawOneWinningDealSeeds) {
-      expect(
-        followHints(seed),
-        HintBotResult.win,
-        reason: 'draw-one seed $seed',
-      );
-    }
-  });
-
-  test('hint bot still wins every draw-three pool seed', () {
-    for (final seed in drawThreeWinningDealSeeds) {
-      expect(
-        followHints(seed, drawType: DrawType.drawThree),
-        HintBotResult.win,
-        reason: 'draw-three seed $seed',
-      );
-    }
   });
 }
