@@ -18,6 +18,7 @@ import 'host.dart' as host;
 import 'shared/variant.dart';
 import 'spider/adapter.dart';
 import 'spider/deal.dart' as spider_deal;
+import 'spider/debug_log.dart' as spider_debug;
 import 'spider/history.dart' as spider;
 import 'spider/rules.dart' as spider_rules;
 import 'spider/table.dart';
@@ -124,6 +125,20 @@ class _CollectionSessionState extends State<CollectionSession> {
       collectionVariants[_collectionPage].id == spiderVariantId;
 
   bool get _playingSpider => _playVariant == spiderVariantId;
+
+  /// Settings Debug follows the Collection page. Table overlays follow the Game.
+  bool get _debugSpider => switch (_screen) {
+    _Screen.table ||
+    _Screen.finish ||
+    _Screen.finishing ||
+    _Screen.win ||
+    _Screen.loss => _playingSpider,
+    _Screen.collection || _Screen.about || _Screen.settings => _onSpiderPage,
+  };
+
+  GameMeta? get _debugKlondikeMeta => _table ?? _saved;
+
+  spider.GameMeta? get _debugSpiderMeta => _spiderTable ?? _spiderSaved;
 
   spider_rules.SuitCount get _suitCount => switch (_spiderSuits) {
     2 => spider_rules.SuitCount.two,
@@ -263,9 +278,9 @@ class _CollectionSessionState extends State<CollectionSession> {
   }
 
   Future<void> _copySeed() async {
-    final seed = _playingSpider
-        ? _spiderTable?.present.seed
-        : _table?.present.seed;
+    final seed = _debugSpider
+        ? _debugSpiderMeta?.present.seed
+        : _debugKlondikeMeta?.present.seed;
     if (seed == null) {
       await _setDebugNotice('No seed. Deal a Game first.');
       return;
@@ -286,8 +301,8 @@ class _CollectionSessionState extends State<CollectionSession> {
   }
 
   Future<void> _copyGame() async {
-    if (_playingSpider || (_onSpiderPage && _spiderTable == null)) {
-      final table = _spiderTable ?? _spiderSaved;
+    if (_debugSpider) {
+      final table = _debugSpiderMeta;
       if (table == null) {
         await _setDebugNotice('No Game to copy.');
         return;
@@ -296,7 +311,7 @@ class _CollectionSessionState extends State<CollectionSession> {
       await _setDebugNotice('Copied Game snapshot');
       return;
     }
-    final table = _table ?? _saved;
+    final table = _debugKlondikeMeta;
     if (table == null) {
       await _setDebugNotice('No Game to copy.');
       return;
@@ -313,7 +328,7 @@ class _CollectionSessionState extends State<CollectionSession> {
       return;
     }
     try {
-      if (_onSpiderPage || _playingSpider) {
+      if (_debugSpider) {
         final meta = _spider.decode(raw);
         setState(() {
           _playVariant = spiderVariantId;
@@ -352,24 +367,19 @@ class _CollectionSessionState extends State<CollectionSession> {
   }
 
   Future<void> _copyMoves() async {
-    if (_playingSpider) {
-      final table = _spiderTable ?? _spiderSaved;
+    if (_debugSpider) {
+      final table = _debugSpiderMeta;
       if (table == null) {
         await _setDebugNotice('No Game. Deal one, or load a snapshot.');
         return;
       }
       await Clipboard.setData(
-        ClipboardData(
-          text: spider_deal.debugGameLine(
-            table.present,
-            undos: table.past.length,
-          ),
-        ),
+        ClipboardData(text: spider_debug.debugMoveLog(table)),
       );
       await _setDebugNotice('Copied moves');
       return;
     }
-    final table = _table ?? _saved;
+    final table = _debugKlondikeMeta;
     if (table == null) {
       await _setDebugNotice('No Game. Deal one, or load a snapshot.');
       return;
@@ -547,16 +557,19 @@ class _CollectionSessionState extends State<CollectionSession> {
         });
         unawaited(widget.settings.saveDebug(next));
       },
-      debugLine: _playingSpider
-          ? (_spiderTable == null
+      debugLine: _debugSpider
+          ? (_debugSpiderMeta == null
                 ? null
                 : spider_deal.debugGameLine(
-                    _spiderTable!.present,
-                    undos: _spiderTable!.past.length,
+                    _debugSpiderMeta!.present,
+                    undos: _debugSpiderMeta!.past.length,
                   ))
-          : (_table == null
+          : (_debugKlondikeMeta == null
                 ? null
-                : debugGameLine(_table!.present, undos: _table!.past.length)),
+                : debugGameLine(
+                    _debugKlondikeMeta!.present,
+                    undos: _debugKlondikeMeta!.past.length,
+                  )),
       debugNotice: _debugNotice,
       onCopySeed: () {
         unawaited(_copySeed());

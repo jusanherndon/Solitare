@@ -8,6 +8,7 @@ import '../shared/ui/card_view.dart';
 import '../shared/ui/table_shell.dart';
 import '../shared/variant.dart';
 import 'deal.dart';
+import 'debug_log.dart';
 import 'hint.dart';
 import 'history.dart';
 import 'reducer.dart';
@@ -102,7 +103,10 @@ class SpiderTableState extends State<SpiderTable> {
     final selected = selectedCardIds(_state);
     final hintEmpty = _cursor?.isEmpty ?? true;
     final debugText = widget.debug
-        ? debugGameLine(_state, undos: widget.meta.past.length)
+        ? [
+            debugGameLine(_state, undos: widget.meta.past.length),
+            ?debugLastMove(widget.meta),
+          ].join('\n')
         : null;
 
     return TableShell(
