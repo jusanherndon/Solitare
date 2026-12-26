@@ -1,6 +1,7 @@
 /// Deal a Klondike Game.
 library;
 
+import '../shared/debug_log.dart' show formatDebugGameLine;
 import '../shared/shuffle.dart';
 import 'rules.dart';
 
@@ -36,9 +37,8 @@ GameState dealGame({
   return dealt.copyWith(seenFaceUp: {faceUpTableKey(dealt)});
 }
 
-String debugGameLine(GameState state, {int undos = 0}) {
-  final seed = state.seed;
-  final type = state.drawType == DrawType.drawThree ? 'Draw-three' : 'Draw-one';
-  final seedPart = seed == null ? 'Seed unknown' : 'Seed $seed';
-  return '$seedPart · $type · Undo $undos';
-}
+String debugGameLine(GameState state, {int undos = 0}) => formatDebugGameLine(
+  seed: state.seed,
+  typeLabel: state.drawType == DrawType.drawThree ? 'Draw-three' : 'Draw-one',
+  undos: undos,
+);

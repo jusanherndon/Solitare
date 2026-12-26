@@ -1,30 +1,11 @@
 /// Hint cycle: legal face-up Tableau plays. New plays only while any exist.
 library;
 
+import '../shared/play.dart';
 import 'reducer.dart';
 import 'rules.dart';
 
-class HintPlay {
-  const HintPlay({
-    required this.from,
-    required this.cardIndex,
-    required this.onto,
-  });
-
-  final PileRef from;
-  final int cardIndex;
-  final PileRef onto;
-
-  @override
-  bool operator ==(Object other) =>
-      other is HintPlay &&
-      from == other.from &&
-      cardIndex == other.cardIndex &&
-      onto == other.onto;
-
-  @override
-  int get hashCode => Object.hash(from, cardIndex, onto);
-}
+export '../shared/play.dart' show HintCursor, HintPlay;
 
 List<PlayingCard> _moving(GameState state, PileRef from, int cardIndex) {
   if (from.area != PileArea.tableau) return const [];
@@ -103,24 +84,12 @@ int _rank(GameState state, HintPlay play) {
   return 6;
 }
 
-PlayingCard? _playCard(GameState state, HintPlay play) {
-  final pile = getPile(state, play.from);
-  if (play.cardIndex < 0 || play.cardIndex >= pile.length) return null;
-  return pile[play.cardIndex];
-}
+PlayingCard? _playCard(GameState state, HintPlay play) =>
+    hintPlayCard(play, (pile) => getPile(state, pile));
 
 /// Reverse of a play while that card still sits where the play put it.
-bool _blockedByLoopStop(GameState state, HintPlay play) {
-  final moving = _playCard(state, play);
-  if (moving == null) return false;
-  for (final stop in state.hintLoopStops) {
-    if (stop.cardId != moving.id) continue;
-    if (play.from.sameAs(stop.onto) && play.onto.sameAs(stop.from)) {
-      return true;
-    }
-  }
-  return false;
-}
+bool _blockedByLoopStop(GameState state, HintPlay play) =>
+    blockedByReverseLoopStop(play, _playCard(state, play), state.hintLoopStops);
 
 bool _isNew(GameState state, HintPlay play) {
   final next = applyDrop(state, play.onto, play.from, play.cardIndex);
@@ -244,19 +213,4 @@ HintPlay? autoMoveHintPlay(GameState state, PileRef from, int cardIndex) {
     return play;
   }
   return emptyPlay;
-}
-
-class HintCursor {
-  HintCursor(this.plays);
-  final List<HintPlay> plays;
-  int index = 0;
-
-  bool get isEmpty => plays.isEmpty;
-
-  HintPlay? get current => plays.isEmpty ? null : plays[index];
-
-  void advance() {
-    if (plays.isEmpty) return;
-    index = (index + 1) % plays.length;
-  }
 }

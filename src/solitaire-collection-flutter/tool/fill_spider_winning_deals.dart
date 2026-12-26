@@ -3,12 +3,11 @@
 /// Fill shipped Spider winning-deal seed lists by searching for a win.
 library;
 
-import 'dart:io';
-
 import 'package:solitaire_collection/spider/hint_bot.dart';
 import 'package:solitaire_collection/spider/rules.dart';
 
-const _target = 150;
+import 'winning_deal_fill.dart';
+
 const _poolPath = 'lib/spider/winning_deal_pool.dart';
 
 void main(List<String> args) {
@@ -29,21 +28,21 @@ void main(List<String> args) {
     if (checkOnly) {
       _check(SuitCount.one, one);
     } else {
-      _fill(SuitCount.one, one);
+      _fill(SuitCount.one, one, two, four);
     }
   }
   if (only == null || only == SuitCount.two) {
     if (checkOnly) {
       _check(SuitCount.two, two);
     } else {
-      _fill(SuitCount.two, two);
+      _fill(SuitCount.two, one, two, four);
     }
   }
   if (only == SuitCount.four) {
     if (checkOnly) {
       _check(SuitCount.four, four);
     } else {
-      _fill(SuitCount.four, four);
+      _fill(SuitCount.four, one, two, four);
     }
   }
   if (!checkOnly) {
@@ -52,102 +51,58 @@ void main(List<String> args) {
 }
 
 void _check(SuitCount suitCount, List<int> kept) {
-  final label = suitCountLabel(suitCount);
-  var drops = 0;
-  for (final seed in kept) {
-    if (followHints(seed, suitCount: suitCount) != HintBotResult.win) {
-      stdout.writeln('$label drop seed=$seed');
-      drops++;
-    }
-  }
-  stdout.writeln('$label: ${kept.length - drops}/${kept.length} still win');
-}
-
-(List<int>, List<int>, List<int>) _readExisting() {
-  final file = File(_poolPath);
-  if (!file.existsSync()) return ([], [], []);
-  final text = file.readAsStringSync();
-  return (
-    _parseList(text, 'oneSuitWinningDealSeeds'),
-    _parseList(text, 'twoSuitWinningDealSeeds'),
-    _parseList(text, 'fourSuitWinningDealSeeds'),
+  checkWinningDealPool(
+    label: suitCountLabel(suitCount),
+    kept: kept,
+    wins: (seed) =>
+        followHints(seed, suitCount: suitCount) == HintBotResult.win,
   );
 }
 
-List<int> _parseList(String text, String name) {
-  final start = text.indexOf('$name = <int>[');
-  if (start < 0) return [];
-  final open = text.indexOf('[', start);
-  final close = text.indexOf('];', open);
-  if (open < 0 || close < 0) return [];
-  final body = text.substring(open + 1, close);
-  return [
-    for (final raw in body.split(','))
-      if (int.tryParse(raw.trim()) != null) int.parse(raw.trim()),
-  ];
+(List<int>, List<int>, List<int>) _readExisting() {
+  final text = readWinningDealPool(_poolPath);
+  if (text.isEmpty) return ([], [], []);
+  return (
+    parseWinningDealList(text, 'oneSuitWinningDealSeeds'),
+    parseWinningDealList(text, 'twoSuitWinningDealSeeds'),
+    parseWinningDealList(text, 'fourSuitWinningDealSeeds'),
+  );
 }
 
-void _fill(SuitCount suitCount, List<int> kept) {
-  final label = suitCountLabel(suitCount);
-  kept.removeWhere((seed) {
-    final ok = followHints(seed, suitCount: suitCount) == HintBotResult.win;
-    if (!ok) stdout.writeln('$label drop seed=$seed');
-    return !ok;
-  });
-  final seen = kept.toSet();
-  var seed = kept.isEmpty ? 1 : (kept.reduce((a, b) => a > b ? a : b) + 1);
-  var tried = 0;
-  stdout.writeln('$label: have ${kept.length}, target $_target');
-  while (kept.length < _target) {
-    tried++;
-    if (followHints(seed, suitCount: suitCount) == HintBotResult.win &&
-        seen.add(seed)) {
-      kept.add(seed);
-      stdout.writeln(
-        '$label win ${kept.length}/$_target seed=$seed after $tried tries',
-      );
+void _fill(SuitCount suitCount, List<int> one, List<int> two, List<int> four) {
+  final kept = switch (suitCount) {
+    SuitCount.one => one,
+    SuitCount.two => two,
+    SuitCount.four => four,
+  };
+  fillWinningDealPool(
+    label: suitCountLabel(suitCount),
+    kept: kept,
+    progressEvery: 20,
+    wins: (seed) =>
+        followHints(seed, suitCount: suitCount) == HintBotResult.win,
+    onWin: (_) {
       final existing = _readExisting();
       _write(
         suitCount == SuitCount.one ? kept : existing.$1,
         suitCount == SuitCount.two ? kept : existing.$2,
         suitCount == SuitCount.four ? kept : existing.$3,
       );
-    }
-    seed++;
-    if (tried % 20 == 0) {
-      stdout.writeln('$label tried $tried, kept ${kept.length}, seed=$seed');
-    }
-  }
+    },
+  );
 }
 
 void _write(List<int> one, List<int> two, List<int> four) {
-  final buf = StringBuffer()
-    ..writeln('/// Openings the Spider hint bot finished. Filled by')
-    ..writeln('/// `tool/fill_spider_winning_deals.dart`.')
-    ..writeln('library;')
-    ..writeln()
-    ..writeln('const oneSuitWinningDealSeeds = <int>[');
-  for (final seed in one) {
-    buf.writeln('  $seed,');
-  }
-  buf
-    ..writeln('];')
-    ..writeln()
-    ..writeln('const twoSuitWinningDealSeeds = <int>[');
-  for (final seed in two) {
-    buf.writeln('  $seed,');
-  }
-  buf
-    ..writeln('];')
-    ..writeln()
-    ..writeln('const fourSuitWinningDealSeeds = <int>[');
-  for (final seed in four) {
-    buf.writeln('  $seed,');
-  }
-  buf.writeln('];');
-  File(_poolPath).writeAsStringSync(buf.toString());
-  stdout.writeln(
-    'wrote $_poolPath (${one.length} 1-suit, ${two.length} 2-suit, '
-    '${four.length} 4-suit)',
+  writeWinningDealPoolFile(
+    path: _poolPath,
+    comment: '/// Openings the Spider hint bot finished. Filled by',
+    filledBy: 'tool/fill_spider_winning_deals.dart',
+    pools: [
+      (name: 'oneSuitWinningDealSeeds', seeds: one),
+      (name: 'twoSuitWinningDealSeeds', seeds: two),
+      (name: 'fourSuitWinningDealSeeds', seeds: four),
+    ],
+    summary:
+        '${one.length} 1-suit, ${two.length} 2-suit, ${four.length} 4-suit',
   );
 }

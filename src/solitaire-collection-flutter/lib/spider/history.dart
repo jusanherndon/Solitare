@@ -1,30 +1,12 @@
 /// Undo history around the pure Spider reducer. Selection-only changes are skipped.
 library;
 
+import '../shared/undo.dart' as undo;
 import 'deal.dart';
 import 'reducer.dart';
 import 'rules.dart';
 
-class GameMeta {
-  const GameMeta({
-    required this.present,
-    required this.past,
-    this.finishContinued = false,
-  });
-  final GameState present;
-  final List<GameState> past;
-  final bool finishContinued;
-
-  GameMeta copyWith({
-    GameState? present,
-    List<GameState>? past,
-    bool? finishContinued,
-  }) => GameMeta(
-    present: present ?? this.present,
-    past: past ?? this.past,
-    finishContinued: finishContinued ?? this.finishContinued,
-  );
-}
+typedef GameMeta = undo.GameMeta<GameState>;
 
 Map<String, PileRef> _faceUpHomes(GameState state) {
   final homes = <String, PileRef>{};
@@ -35,25 +17,6 @@ Map<String, PileRef> _faceUpHomes(GameState state) {
     }
   }
   return homes;
-}
-
-List<HintLoopStop> _nextLoopStops(GameState before, GameState after) {
-  final beforeHomes = _faceUpHomes(before);
-  final afterHomes = _faceUpHomes(after);
-  final next = <String, HintLoopStop>{};
-  for (final stop in before.hintLoopStops) {
-    final home = afterHomes[stop.cardId];
-    if (home == null || !home.sameAs(stop.onto)) continue;
-    next[stop.cardId] = stop;
-  }
-  for (final id in afterHomes.keys) {
-    final from = beforeHomes[id];
-    final onto = afterHomes[id];
-    if (from == null || onto == null) continue;
-    if (from.sameAs(onto)) continue;
-    next[id] = HintLoopStop(cardId: id, from: from, onto: onto);
-  }
-  return next.values.toList();
 }
 
 String boardKey(GameState state) {
@@ -89,13 +52,22 @@ class ContinueFinishMetaAction extends MetaAction {
   const ContinueFinishMetaAction();
 }
 
+GameState _recorded(GameState before, GameState next) => undo.recordHintMeta(
+  before: before,
+  next: next,
+  seenFaceUp: before.seenFaceUp,
+  previousStops: before.hintLoopStops,
+  beforeHomes: _faceUpHomes(before),
+  afterHomes: _faceUpHomes(next),
+  faceUpTableKey: faceUpTableKey(next),
+  attach: (state, {required seenFaceUp, required hintLoopStops}) =>
+      state.copyWith(seenFaceUp: seenFaceUp, hintLoopStops: hintLoopStops),
+);
+
 GameMeta reduceMeta(GameMeta state, MetaAction action) {
   switch (action) {
     case UndoMetaAction():
-      if (state.present.won || state.past.isEmpty) return state;
-      final past = [...state.past];
-      final present = past.removeLast();
-      return state.copyWith(present: present, past: past);
+      return undo.undoGameMeta(state, won: state.present.won);
     case ContinueFinishMetaAction():
       return state.copyWith(finishContinued: true);
     case GameMetaAction(:final action):
@@ -103,18 +75,11 @@ GameMeta reduceMeta(GameMeta state, MetaAction action) {
         return GameMeta(present: reduce(state.present, action), past: const []);
       }
       final next = reduce(state.present, action);
-      if (boardKey(next) == boardKey(state.present)) {
-        return identical(next, state.present)
-            ? state
-            : state.copyWith(present: next);
-      }
-      final recorded = next.copyWith(
-        seenFaceUp: {...state.present.seenFaceUp, faceUpTableKey(next)},
-        hintLoopStops: _nextLoopStops(state.present, next),
-      );
-      return state.copyWith(
-        present: recorded,
-        past: [...state.past, state.present],
+      return undo.recordGameMove(
+        meta: state,
+        next: next,
+        boardKey: boardKey,
+        recorded: (moved) => _recorded(state.present, moved),
       );
   }
 }

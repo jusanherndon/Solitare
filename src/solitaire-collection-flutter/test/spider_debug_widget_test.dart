@@ -1,8 +1,5 @@
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:solitaire_collection/klondike/resume_store.dart';
-import 'package:solitaire_collection/main.dart';
 import 'package:solitaire_collection/shared/settings_store.dart';
 import 'package:solitaire_collection/spider/codec.dart' as spider_codec;
 import 'package:solitaire_collection/spider/deal.dart' as spider_deal;
@@ -10,54 +7,14 @@ import 'package:solitaire_collection/spider/history.dart' as spider;
 import 'package:solitaire_collection/spider/reducer.dart' as spider_reducer;
 import 'package:solitaire_collection/spider/table.dart';
 
-String? _clipboardText;
-
-void _mockClipboard(WidgetTester tester, [String? text]) {
-  _clipboardText = text;
-  tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-    SystemChannels.platform,
-    (call) async {
-      switch (call.method) {
-        case 'Clipboard.setData':
-          final args = call.arguments as Map<dynamic, dynamic>?;
-          _clipboardText = args?['text'] as String?;
-          return null;
-        case 'Clipboard.getData':
-          return <String, dynamic>{'text': _clipboardText};
-        case 'Clipboard.hasStrings':
-          return _clipboardText != null && _clipboardText!.isNotEmpty;
-      }
-      return null;
-    },
-  );
-}
-
-Future<void> _pumpApp(
-  WidgetTester tester, {
-  MemoryResumeStore? store,
-  MemorySettingsStore? settings,
-}) async {
-  await tester.pumpWidget(
-    SolitaireCollectionApp(
-      store: store ?? MemoryResumeStore(),
-      settings: settings ?? MemorySettingsStore(),
-      openUrl: (_) async {},
-    ),
-  );
-  await tester.pump();
-}
-
-Future<void> _openSpiderStart(WidgetTester tester) async {
-  await tester.tap(find.byKey(const ValueKey('collection-page-1')));
-  await tester.pumpAndSettle();
-}
+import 'app_harness.dart';
 
 void main() {
   testWidgets('Spider Settings Debug is off by default and can turn on', (
     tester,
   ) async {
-    await _pumpApp(tester);
-    await _openSpiderStart(tester);
+    await pumpApp(tester);
+    await openSpiderStart(tester);
     await tester.tap(find.text('Settings'));
     await tester.pump();
     expect(find.text('Debug'), findsOneWidget);
@@ -74,8 +31,8 @@ void main() {
   testWidgets('Spider Debug shows the current seed after New Game', (
     tester,
   ) async {
-    await _pumpApp(tester, settings: MemorySettingsStore(debug: true));
-    await _openSpiderStart(tester);
+    await pumpApp(tester, settings: MemorySettingsStore(debug: true));
+    await openSpiderStart(tester);
     await tester.tap(find.text('New Game'));
     await tester.pump();
     final table = tester.widget<SpiderTable>(find.byType(SpiderTable));
@@ -92,9 +49,9 @@ void main() {
   });
 
   testWidgets('Spider Debug deals a clipboard seed', (tester) async {
-    _mockClipboard(tester, '42');
-    await _pumpApp(tester, settings: MemorySettingsStore(debug: true));
-    await _openSpiderStart(tester);
+    mockClipboard(tester, '42');
+    await pumpApp(tester, settings: MemorySettingsStore(debug: true));
+    await openSpiderStart(tester);
     await tester.tap(find.text('Settings'));
     await tester.pump();
     await tester.tap(find.text('Deal clipboard seed'));
@@ -116,9 +73,9 @@ void main() {
       meta,
       const spider.GameMetaAction(spider_reducer.DealAction()),
     );
-    _mockClipboard(tester, spider_codec.encodeMeta(meta));
-    await _pumpApp(tester, settings: MemorySettingsStore(debug: true));
-    await _openSpiderStart(tester);
+    mockClipboard(tester, spider_codec.encodeMeta(meta));
+    await pumpApp(tester, settings: MemorySettingsStore(debug: true));
+    await openSpiderStart(tester);
     await tester.tap(find.text('Settings'));
     await tester.pump();
     await tester.ensureVisible(find.text('Load Game'));
@@ -140,9 +97,9 @@ void main() {
       meta,
       const spider.GameMetaAction(spider_reducer.DealAction()),
     );
-    _mockClipboard(tester, spider_codec.encodeMeta(meta));
-    await _pumpApp(tester, settings: MemorySettingsStore(debug: true));
-    await _openSpiderStart(tester);
+    mockClipboard(tester, spider_codec.encodeMeta(meta));
+    await pumpApp(tester, settings: MemorySettingsStore(debug: true));
+    await openSpiderStart(tester);
     await tester.tap(find.text('Settings'));
     await tester.pump();
     await tester.ensureVisible(find.text('Load Game'));
@@ -159,20 +116,20 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Copy moves'));
     await tester.pump();
-    expect(_clipboardText, contains('Seed 8'));
-    expect(_clipboardText, contains('1. Deal'));
+    expect(clipboardText, contains('Seed 8'));
+    expect(clipboardText, contains('1. Deal'));
     expect(find.text('Copied moves'), findsOneWidget);
   });
 
   testWidgets(
     'Spider Settings Debug uses the Spider Game after a Klondike play',
     (tester) async {
-      await _pumpApp(tester, settings: MemorySettingsStore(debug: true));
+      await pumpApp(tester, settings: MemorySettingsStore(debug: true));
       await tester.tap(find.text('New Game'));
       await tester.pump();
       await tester.tap(find.text('Start'));
       await tester.pump();
-      await _openSpiderStart(tester);
+      await openSpiderStart(tester);
       await tester.tap(find.text('New Game'));
       await tester.pump();
       final table = tester.widget<SpiderTable>(find.byType(SpiderTable));
@@ -190,12 +147,12 @@ void main() {
   testWidgets('Spider Settings Debug does not show a leftover Klondike Game', (
     tester,
   ) async {
-    await _pumpApp(tester, settings: MemorySettingsStore(debug: true));
+    await pumpApp(tester, settings: MemorySettingsStore(debug: true));
     await tester.tap(find.text('New Game'));
     await tester.pump();
     await tester.tap(find.text('Start'));
     await tester.pump();
-    await _openSpiderStart(tester);
+    await openSpiderStart(tester);
     await tester.tap(find.text('Settings'));
     await tester.pump();
     expect(find.textContaining('Draw-one'), findsNothing);
@@ -205,7 +162,7 @@ void main() {
   testWidgets('Klondike Settings Debug does not show a leftover Spider Game', (
     tester,
   ) async {
-    await _pumpApp(
+    await pumpApp(
       tester,
       settings: MemorySettingsStore(debug: true, lastVariant: 'spider'),
     );
@@ -224,7 +181,7 @@ void main() {
   testWidgets(
     'Klondike Settings Debug still uses the Klondike Game after Spider',
     (tester) async {
-      await _pumpApp(tester, settings: MemorySettingsStore(debug: true));
+      await pumpApp(tester, settings: MemorySettingsStore(debug: true));
       await tester.tap(find.text('New Game'));
       await tester.pump();
       await tester.tap(find.text('Start'));
@@ -236,7 +193,7 @@ void main() {
       final klondikeLine = tester.widget<Text>(klondikeSeedText).data;
       await tester.tap(find.text('Start'));
       await tester.pump();
-      await _openSpiderStart(tester);
+      await openSpiderStart(tester);
       await tester.tap(find.text('New Game'));
       await tester.pump();
       await tester.tap(find.text('Start'));
@@ -254,7 +211,7 @@ void main() {
   testWidgets(
     'Spider Settings Debug still uses the Spider Game after Klondike',
     (tester) async {
-      await _pumpApp(
+      await pumpApp(
         tester,
         settings: MemorySettingsStore(debug: true, lastVariant: 'spider'),
       );
@@ -270,7 +227,7 @@ void main() {
       await tester.pump();
       await tester.tap(find.text('Start'));
       await tester.pump();
-      await _openSpiderStart(tester);
+      await openSpiderStart(tester);
       await tester.tap(find.text('Settings'));
       await tester.pump();
       expect(find.textContaining('Seed $seed'), findsOneWidget);

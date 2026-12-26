@@ -6,6 +6,7 @@ library;
 
 import 'dart:math';
 
+import '../shared/winning_deal.dart';
 import 'rules.dart';
 import 'winning_deal_pool.dart';
 
@@ -15,9 +16,5 @@ List<int> winningDealSeeds(SuitCount suitCount) => switch (suitCount) {
   SuitCount.four => fourSuitWinningDealSeeds,
 };
 
-int pickWinningDealSeed(SuitCount suitCount, [Random? random]) {
-  final rng = random ?? Random();
-  final pool = winningDealSeeds(suitCount);
-  if (pool.isEmpty) return rng.nextInt(1 << 31);
-  return pool[rng.nextInt(pool.length)];
-}
+int pickWinningDealSeed(SuitCount suitCount, [Random? random]) =>
+    pickWinningDealSeedFromPool(winningDealSeeds(suitCount), random);

@@ -112,35 +112,7 @@ class _KlondikeStartPage extends StatelessWidget {
       title: klondikeStartTitle,
       page: page,
       onSelectPage: onSelectPage,
-      bottomInset: nav.bottomInset,
-      actions: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: _StartBtn(
-                  'New Game',
-                  filled: true,
-                  onTap: nav.onNewGame,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _StartBtn('Winning deal', onTap: nav.onWinningDeal),
-              ),
-            ],
-          ),
-          if (nav.showResume) ...[
-            const SizedBox(height: 10),
-            _StartBtn('Resume', onTap: nav.onResume),
-          ],
-          const SizedBox(height: 10),
-          _StartBtn('Settings', onTap: nav.onSettings),
-          const SizedBox(height: 10),
-          _StartBtn('About', onTap: nav.onAbout),
-        ],
-      ),
+      nav: nav,
     );
   }
 }
@@ -165,35 +137,7 @@ class _SpiderStartPage extends StatelessWidget {
       title: spiderStartTitle,
       page: page,
       onSelectPage: onSelectPage,
-      bottomInset: nav.bottomInset,
-      actions: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: _StartBtn(
-                  'New Game',
-                  filled: true,
-                  onTap: nav.onNewGame,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _StartBtn('Winning deal', onTap: nav.onWinningDeal),
-              ),
-            ],
-          ),
-          if (nav.showResume) ...[
-            const SizedBox(height: 10),
-            _StartBtn('Resume', onTap: nav.onResume),
-          ],
-          const SizedBox(height: 10),
-          _StartBtn('Settings', onTap: nav.onSettings),
-          const SizedBox(height: 10),
-          _StartBtn('About', onTap: nav.onAbout),
-        ],
-      ),
+      nav: nav,
     );
   }
 }
@@ -206,8 +150,7 @@ class _StartPage extends StatelessWidget {
     required this.title,
     required this.page,
     required this.onSelectPage,
-    required this.bottomInset,
-    required this.actions,
+    required this.nav,
   });
 
   final Color felt;
@@ -216,8 +159,7 @@ class _StartPage extends StatelessWidget {
   final String title;
   final int page;
   final ValueChanged<int> onSelectPage;
-  final double bottomInset;
-  final Widget actions;
+  final ChromeNav nav;
 
   @override
   Widget build(BuildContext context) {
@@ -245,7 +187,7 @@ class _StartPage extends StatelessWidget {
               28,
               MediaQuery.paddingOf(context).top + 20,
               28,
-              bottomInset + 20,
+              nav.bottomInset + 20,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -270,7 +212,7 @@ class _StartPage extends StatelessWidget {
                   ),
                 ),
                 const Spacer(),
-                actions,
+                _StartActions(nav: nav),
                 const SizedBox(height: 18),
                 _Dots(
                   count: collectionVariants.length,
@@ -602,6 +544,40 @@ class _Dots extends StatelessWidget {
               ),
             ),
           ),
+      ],
+    );
+  }
+}
+
+class _StartActions extends StatelessWidget {
+  const _StartActions({required this.nav});
+
+  final ChromeNav nav;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: _StartBtn('New Game', filled: true, onTap: nav.onNewGame),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _StartBtn('Winning deal', onTap: nav.onWinningDeal),
+            ),
+          ],
+        ),
+        if (nav.showResume) ...[
+          const SizedBox(height: 10),
+          _StartBtn('Resume', onTap: nav.onResume),
+        ],
+        const SizedBox(height: 10),
+        _StartBtn('Settings', onTap: nav.onSettings),
+        const SizedBox(height: 10),
+        _StartBtn('About', onTap: nav.onAbout),
       ],
     );
   }

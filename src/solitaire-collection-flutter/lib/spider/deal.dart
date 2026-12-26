@@ -1,6 +1,7 @@
 /// Deal a Spider Game.
 library;
 
+import '../shared/debug_log.dart' show formatDebugGameLine;
 import '../shared/shuffle.dart';
 import 'rules.dart';
 
@@ -53,8 +54,8 @@ GameState dealGame({int? seed, SuitCount suitCount = SuitCount.one}) {
   return dealt.copyWith(seenFaceUp: {faceUpTableKey(dealt)});
 }
 
-String debugGameLine(GameState state, {int undos = 0}) {
-  final seed = state.seed;
-  final seedPart = seed == null ? 'Seed unknown' : 'Seed $seed';
-  return '$seedPart · ${suitCountLabel(state.suitCount)} · Undo $undos';
-}
+String debugGameLine(GameState state, {int undos = 0}) => formatDebugGameLine(
+  seed: state.seed,
+  typeLabel: suitCountLabel(state.suitCount),
+  undos: undos,
+);

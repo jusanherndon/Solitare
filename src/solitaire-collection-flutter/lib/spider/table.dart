@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 
 import '../shared/ui/board_metrics.dart';
 import '../shared/ui/card_view.dart';
+import '../shared/ui/table_hint.dart';
 import '../shared/ui/table_shell.dart';
 import '../shared/variant.dart';
 import 'deal.dart';
@@ -37,8 +38,7 @@ class SpiderTable extends StatefulWidget {
 }
 
 class SpiderTableState extends State<SpiderTable> {
-  HintCursor? _cursor;
-  TableHintPlay? _ghostPlay;
+  final _hint = TableHintSession();
 
   GameState get _state => widget.meta.present;
 
@@ -58,12 +58,11 @@ class SpiderTableState extends State<SpiderTable> {
   }
 
   void _rebuildCycle() {
-    _cursor = HintCursor(hintCycle(_state));
+    _hint.rebuild(hintCycle(_state));
   }
 
   void _cancelGhost({bool advance = false}) {
-    if (advance) _cursor?.advance();
-    _ghostPlay = null;
+    _hint.cancelGhost(advance: advance);
   }
 
   void _dispatch(GameAction action) {
@@ -72,36 +71,18 @@ class SpiderTableState extends State<SpiderTable> {
   }
 
   void _onHint() {
-    final cursor = _cursor ?? HintCursor(hintCycle(_state));
-    _cursor = cursor;
-    if (cursor.isEmpty) return;
-    if (_ghostPlay != null) {
-      setState(() => _cancelGhost(advance: true));
-      return;
-    }
-    final play = cursor.current;
-    if (play == null) return;
-    setState(() {
-      _ghostPlay = TableHintPlay(
-        from: play.from,
-        cardIndex: play.cardIndex,
-        onto: play.onto,
-      );
-    });
+    setState(() => _hint.onHint(() => hintCycle(_state)));
   }
 
   void _onGhostComplete() {
     if (!mounted) return;
-    setState(() {
-      _cursor?.advance();
-      _ghostPlay = null;
-    });
+    setState(() => _hint.onGhostComplete());
   }
 
   @override
   Widget build(BuildContext context) {
     final selected = selectedCardIds(_state);
-    final hintEmpty = _cursor?.isEmpty ?? true;
+    final hintEmpty = _hint.hintEmpty;
     final debugText = widget.debug
         ? [
             debugGameLine(_state, undos: widget.meta.past.length),
@@ -118,7 +99,7 @@ class SpiderTableState extends State<SpiderTable> {
       canUndo: widget.meta.past.isNotEmpty,
       hintEnabled: !hintEmpty,
       playEnabled: widget.playEnabled,
-      ghostPlay: _ghostPlay,
+      ghostPlay: _hint.ghostPlay,
       debugText: debugText,
       onHint: _onHint,
       onUndo: () {

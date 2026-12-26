@@ -1,34 +1,24 @@
 /// Debug move log from the Undo stack. No Flutter.
 library;
 
+import '../shared/debug_log.dart' as shared;
 import 'deal.dart';
 import 'hint.dart';
 import 'history.dart';
 import 'rules.dart';
 
-String? debugLastMove(GameMeta meta) {
-  if (meta.past.isEmpty) return null;
-  return '${meta.past.length}. ${_describeMove(meta.past.last, meta.present)}';
-}
+String? debugLastMove(GameMeta meta) => shared.debugLastMoveLine(
+  past: meta.past,
+  present: meta.present,
+  describeMove: _describeMove,
+);
 
-String debugMoveLog(GameMeta meta) {
-  final header = debugGameLine(meta.present, undos: meta.past.length);
-  final states = [...meta.past, meta.present];
-  if (states.length < 2) {
-    return '$header\n(no moves yet)';
-  }
-  final lines = <String>[header];
-  for (var i = 1; i < states.length; i++) {
-    lines.add('$i. ${_describeMove(states[i - 1], states[i])}');
-  }
-  return lines.join('\n');
-}
-
-String _cardLabel(PlayingCard card) {
-  final rank = rankLabel[card.rank] ?? '${card.rank}';
-  final suit = suitGlyph[card.suit] ?? card.suit;
-  return '$rank$suit';
-}
+String debugMoveLog(GameMeta meta) => shared.debugMoveLogFromStates(
+  header: debugGameLine(meta.present, undos: meta.past.length),
+  past: meta.past,
+  present: meta.present,
+  describeMove: _describeMove,
+);
 
 String _pileLabel(PileRef pile) {
   switch (pile.area) {
@@ -98,7 +88,8 @@ String _describeMove(GameState before, GameState after) {
     if (before.waste.isNotEmpty && after.waste.isEmpty) return 'Recycle';
     final drawn = [
       for (final card in after.waste)
-        if (beforeHomes[card.id]?.area == PileArea.stock) _cardLabel(card),
+        if (beforeHomes[card.id]?.area == PileArea.stock)
+          shared.cardLabel(card),
     ];
     if (drawn.isEmpty) return 'Draw';
     return 'Draw ${drawn.join(' ')}';
@@ -117,5 +108,5 @@ String _describeMove(GameState before, GameState after) {
   final play = HintPlay(from: from, cardIndex: cardIndex, onto: onto);
   final empty = onto.area == PileArea.tableau && getPile(before, onto).isEmpty;
   final dest = empty ? '${_pileLabel(onto)} empty' : _pileLabel(onto);
-  return '${_cardLabel(head)} ${_pileLabel(from)} → $dest (${_tag(before, play)})';
+  return '${shared.cardLabel(head)} ${_pileLabel(from)} → $dest (${_tag(before, play)})';
 }

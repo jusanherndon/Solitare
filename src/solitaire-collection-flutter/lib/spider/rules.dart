@@ -3,9 +3,11 @@ library;
 
 import '../shared/cards.dart';
 import '../shared/pile_ref.dart';
+import '../shared/play.dart';
 
 export '../shared/cards.dart';
 export '../shared/pile_ref.dart';
+export '../shared/play.dart' show HintLoopStop, Selection;
 
 /// Spider pile areas. Shared [PileRef.area] stores these strings.
 abstract final class PileArea {
@@ -21,35 +23,6 @@ const spiderCompletedCount = 8;
 const spiderDealSize = 10;
 
 const _absent = Object();
-
-class Selection {
-  const Selection({required this.from, required this.cardIndex});
-  final PileRef from;
-  final int cardIndex;
-}
-
-/// Do not Hint the reverse of this play while the card still sits at [onto].
-class HintLoopStop {
-  const HintLoopStop({
-    required this.cardId,
-    required this.from,
-    required this.onto,
-  });
-
-  final String cardId;
-  final PileRef from;
-  final PileRef onto;
-
-  @override
-  bool operator ==(Object other) =>
-      other is HintLoopStop &&
-      cardId == other.cardId &&
-      from == other.from &&
-      onto == other.onto;
-
-  @override
-  int get hashCode => Object.hash(cardId, from, onto);
-}
 
 class GameState {
   const GameState({
