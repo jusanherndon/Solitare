@@ -195,32 +195,20 @@ void main() {
   test(
     'Loss when Stock is empty and every remaining play is an idle same-suit rehome',
     () {
-      var meta = GameMeta(
-        present: dealGame(seed: 1798158234641, suitCount: SuitCount.one),
-        past: const [],
+      final state = board(
+        tableau: [
+          [c('spades', 2, id: '2a'), c('spades', 1, id: 'as')],
+          [c('spades', 2, id: '2b')],
+          [c('spades', 7, id: '7s')],
+          for (var i = 3; i < 10; i++) [c('spades', 13, id: 'k$i')],
+        ],
       );
-      for (var i = 0; i < 80; i++) {
-        if (isLoss(meta.present) || meta.present.won) break;
-        final hints = hintCycle(meta.present);
-        if (hints.isEmpty) {
-          expect(canDealStock(meta.present), isTrue);
-          meta = reduceMeta(meta, const GameMetaAction(DealAction()));
-          continue;
-        }
-        final play = hints.first;
-        meta = reduceMeta(
-          meta,
-          GameMetaAction(
-            DropAction(play.onto, from: play.from, cardIndex: play.cardIndex),
-          ),
-        );
-      }
-      expect(meta.present.won, isFalse);
-      expect(meta.present.stock, isEmpty);
-      expect(hintCycle(meta.present), isEmpty);
-      expect(canDealStock(meta.present), isFalse);
-      expect(hasTableauMove(meta.present), isTrue);
-      expect(isLoss(meta.present), isTrue);
+      expect(state.won, isFalse);
+      expect(state.stock, isEmpty);
+      expect(hintCycle(state), isEmpty);
+      expect(canDealStock(state), isFalse);
+      expect(hasTableauMove(state), isTrue);
+      expect(isLoss(state), isTrue);
     },
   );
 

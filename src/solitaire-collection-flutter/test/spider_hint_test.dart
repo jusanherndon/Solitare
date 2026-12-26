@@ -165,6 +165,68 @@ void main() {
     );
   });
 
+  test(
+    'Hint shows a same-suit hop only when it keeps the table from stalling',
+    () {
+      final stalled = board(
+        tableau: [
+          [c('spades', 2, id: '2a'), c('spades', 1, id: 'as')],
+          [c('spades', 3, id: '3s'), c('spades', 2, id: '2b')],
+          for (var i = 2; i < 10; i++) [c('spades', 13, id: 'k$i')],
+        ],
+      );
+      expect(
+        hintCycle(stalled).any(
+          (play) =>
+              play.from.sameAs(PileRef.tableau(0)) &&
+              play.onto.sameAs(PileRef.tableau(1)) &&
+              play.cardIndex == 1,
+        ),
+        isTrue,
+      );
+      expect(hasActiveHint(stalled), isTrue);
+
+      final ordinary = board(
+        tableau: [
+          [c('spades', 2, id: '2a'), c('spades', 1, id: 'as')],
+          [c('spades', 3, id: '3s'), c('spades', 2, id: '2b')],
+          [c('spades', 6, faceUp: false, id: '6s'), c('spades', 4, id: '4s')],
+          [c('spades', 5, id: '5s')],
+          for (var i = 4; i < 10; i++) [c('spades', 13, id: 'k$i')],
+        ],
+      );
+      expect(
+        hintCycle(ordinary).any(
+          (play) =>
+              play.from.sameAs(PileRef.tableau(0)) &&
+              play.onto.sameAs(PileRef.tableau(1)),
+        ),
+        isFalse,
+      );
+      expect(
+        hintCycle(ordinary).any(
+          (play) =>
+              play.from.sameAs(PileRef.tableau(2)) &&
+              play.onto.sameAs(PileRef.tableau(3)),
+        ),
+        isTrue,
+      );
+
+      final canDeal = board(
+        stock: [
+          for (var i = 0; i < 10; i++)
+            c('spades', 9, faceUp: false, id: 'stock$i'),
+        ],
+        tableau: [
+          [c('spades', 2, id: '2a'), c('spades', 1, id: 'as')],
+          [c('spades', 3, id: '3s'), c('spades', 2, id: '2b')],
+          for (var i = 2; i < 10; i++) [c('spades', 13, id: 'k$i')],
+        ],
+      );
+      expect(hintCycle(canDeal), isEmpty);
+    },
+  );
+
   test('Hint still builds an Ace onto a same-suit Two', () {
     final state = board(
       suitCount: SuitCount.two,

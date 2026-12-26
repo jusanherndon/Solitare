@@ -214,6 +214,50 @@ void main() {
     expect(find.text('You lost.'), findsOneWidget);
   });
 
+  testWidgets('Spider lengthening rehome keeps Hint on', (tester) async {
+    final store = MemoryResumeStore();
+    await store.saveSpider(
+      spider.GameMeta(
+        present: spider_board.board(
+          tableau: [
+            [
+              spider_board.c('spades', 2, id: '2a'),
+              spider_board.c('spades', 1, id: 'as'),
+            ],
+            [
+              spider_board.c('spades', 3, id: '3s'),
+              spider_board.c('spades', 2, id: '2b'),
+            ],
+            for (var i = 2; i < 10; i++)
+              [spider_board.c('spades', 13, id: 'k$i')],
+          ],
+        ),
+        past: const [],
+      ),
+    );
+    await _pumpApp(
+      tester,
+      store: store,
+      settings: MemorySettingsStore(lastVariant: 'spider'),
+    );
+    await tester.tap(find.text('Resume'));
+    await tester.pump();
+    expect(find.text('You lost.'), findsNothing);
+    final hint = find.text('Hint');
+    expect(hint, findsOneWidget);
+    expect(
+      tester
+          .widget<Opacity>(
+            find.ancestor(of: hint, matching: find.byType(Opacity)),
+          )
+          .opacity,
+      1,
+    );
+    await tester.tap(hint);
+    await tester.pump();
+    expect(find.text('You lost.'), findsNothing);
+  });
+
   testWidgets('Spider Settings shows suit counts and hides Klondike ones', (
     tester,
   ) async {
