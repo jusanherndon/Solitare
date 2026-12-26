@@ -79,7 +79,7 @@ GameMeta reduceMeta(GameMeta state, MetaAction action) {
       return undo.undoGameMeta(state, won: state.present.won);
     case FinishMetaAction():
       var meta = state;
-      for (var i = 0; i < 16; i++) {
+      for (var i = 0; i < 240; i++) {
         if (meta.present.won) break;
         final stepped = applyFinishStep(meta.present);
         final next = stepped.copyWith(

@@ -329,6 +329,49 @@ void main() {
     expect(find.text('Winning deal'), findsOneWidget);
   });
 
+  spider.GameMeta spiderFinishableSetup() {
+    List<spider_rules.PlayingCard> run(String prefix) => [
+      for (var r = 13; r >= 1; r--)
+        spider_board.c('spades', r, id: '$prefix-$r'),
+    ];
+    return spider.GameMeta(
+      present: spider_board.board(
+        completed: [for (var i = 0; i < 7; i++) run('done$i')],
+        tableau: [
+          [
+            for (var r = 13; r >= 3; r--)
+              spider_board.c('spades', r, id: 'a-$r'),
+          ],
+          [spider_board.c('spades', 2, id: 'a-2')],
+          [spider_board.c('spades', 1, id: 'a-1')],
+          for (var i = 3; i < 10; i++) <spider_rules.PlayingCard>[],
+        ],
+      ),
+      past: const [],
+    );
+  }
+
+  testWidgets('Resume of an all-face-up Spider setup Game shows Finish!', (
+    tester,
+  ) async {
+    final store = MemoryResumeStore();
+    await store.saveSpider(spiderFinishableSetup());
+    await pumpApp(
+      tester,
+      store: store,
+      settings: MemorySettingsStore(lastVariant: 'spider'),
+    );
+    await tester.tap(find.text('Resume'));
+    await tester.pump();
+    expect(find.text('Finish!'), findsOneWidget);
+    await tester.tap(find.text('Finish'));
+    await tester.pump();
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(SpiderTable.finishFlight);
+    }
+    expect(find.text('You won!'), findsOneWidget);
+  });
+
   testWidgets('Spider Fast Finish runs the Finish animation at double speed', (
     tester,
   ) async {

@@ -38,7 +38,7 @@ void main() {
   });
 
   test(
-    'Finish gate is false when a non-completing Tableau play is still needed',
+    'Finish gate holds when every card is face up and a setup play still wins',
     () {
       final state = board(
         completed: _completed(7),
@@ -46,6 +46,42 @@ void main() {
           _kingTo(3, 'a'),
           [c('spades', 2, id: 'a-2')],
           [c('spades', 1, id: 'a-1')],
+          for (var i = 3; i < 10; i++) <PlayingCard>[],
+        ],
+      );
+      expect(canFinish(state), isTrue);
+      final won = applyFinish(state);
+      expect(won.won, isTrue);
+      expect(won.completed, hasLength(8));
+    },
+  );
+
+  test(
+    'Finish gate stays closed when a setup play is needed and a card is face down',
+    () {
+      final state = board(
+        completed: _completed(7),
+        tableau: [
+          _kingTo(3, 'a'),
+          [c('spades', 2, id: 'a-2')],
+          [c('spades', 1, id: 'a-1')],
+          [c('spades', 8, faceUp: false, id: 'buried-8')],
+          for (var i = 4; i < 10; i++) <PlayingCard>[],
+        ],
+      );
+      expect(canFinish(state), isFalse);
+    },
+  );
+
+  test(
+    'Finish gate is false when every card is face up but the Game cannot finish',
+    () {
+      final state = board(
+        completed: _completed(7),
+        tableau: [
+          _kingTo(3, 'a'),
+          [c('spades', 1, id: 'a-1')],
+          [c('spades', 1, id: 'b-1')],
           for (var i = 3; i < 10; i++) <PlayingCard>[],
         ],
       );
@@ -100,6 +136,24 @@ void main() {
     meta = reduceMeta(meta, const UndoMetaAction());
     expect(meta.present.won, isTrue);
     expect(boardKey(meta.present), boardKey(won));
+  });
+
+  test('each Finish step can make a setup play when every card is face up', () {
+    final state = board(
+      completed: _completed(7),
+      tableau: [
+        _kingTo(3, 'a'),
+        [c('spades', 2, id: 'a-2')],
+        [c('spades', 1, id: 'a-1')],
+        for (var i = 3; i < 10; i++) <PlayingCard>[],
+      ],
+    );
+    expect(nextFinishPlay(state), isNotNull);
+    var meta = GameMeta(present: state, past: const []);
+    meta = reduceMeta(meta, const FinishStepMetaAction());
+    expect(meta.present.won, isFalse);
+    expect(meta.past, hasLength(1));
+    expect(applyFinish(state).won, isTrue);
   });
 
   test('each Finish step completes one King-to-Ace run', () {
