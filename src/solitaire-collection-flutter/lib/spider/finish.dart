@@ -21,6 +21,8 @@ class FinishPlay {
 
 const _finishSearchNodes = 2000;
 const _finishStepLimit = 60;
+const _finishCloseCompleted = 4;
+const _finishCloseBuried = 10;
 
 GameState applyFinishStep(GameState state) {
   final play = nextFinishPlay(state);
@@ -41,6 +43,7 @@ bool canFinish(GameState state) {
   if (state.won) return false;
   if (state.stock.isNotEmpty) return false;
   if (_completingChainWins(state)) return true;
+  if (!_readyForOpenSearch(state)) return false;
   return _winningPathPlay(state) != null;
 }
 
@@ -93,7 +96,19 @@ bool _completingChainWins(GameState state) {
   return next.won || isWin(next.completed);
 }
 
-bool _readyForOpenSearch(GameState state) => state.stock.isEmpty && !state.won;
+bool _readyForOpenSearch(GameState state) =>
+    state.stock.isEmpty && !state.won && _tableLooksClose(state);
+
+bool _tableLooksClose(GameState state) {
+  if (state.completed.length >= _finishCloseCompleted) return true;
+  var buried = 0;
+  for (final pile in state.tableau) {
+    for (final card in pile) {
+      if (!card.faceUp) buried++;
+    }
+  }
+  return buried <= _finishCloseBuried;
+}
 
 List<FinishPlay> _legalPlays(GameState state) {
   final plays = <FinishPlay>[];
@@ -121,10 +136,29 @@ List<FinishPlay> _legalPlays(GameState state) {
   return plays;
 }
 
-bool _beneficialPlay(GameState state, FinishPlay play) => isBeneficialHint(
-  state,
-  HintPlay(from: play.from, cardIndex: play.cardIndex, onto: play.onto),
-);
+bool _beneficialPlay(GameState state, FinishPlay play) {
+  final hint = HintPlay(
+    from: play.from,
+    cardIndex: play.cardIndex,
+    onto: play.onto,
+  );
+  if (!isBeneficialHint(state, hint)) return false;
+  if (_completesOrUncovers(state, play)) return true;
+  return tableauMoveLengthensSuitRun(
+    state,
+    play.from.index,
+    play.cardIndex,
+    play.onto.index,
+  );
+}
+
+bool _completesOrUncovers(GameState state, FinishPlay play) {
+  final dest = state.tableau[play.onto.index];
+  final moving = state.tableau[play.from.index].sublist(play.cardIndex);
+  if (completedRunAt([...dest, ...moving])) return true;
+  if (play.cardIndex == 0) return false;
+  return !state.tableau[play.from.index][play.cardIndex - 1].faceUp;
+}
 
 int _playScore(GameState state, FinishPlay play) {
   final dest = state.tableau[play.onto.index];

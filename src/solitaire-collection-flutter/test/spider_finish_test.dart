@@ -108,6 +108,29 @@ void main() {
     expect(won.completed, hasLength(8));
   });
 
+  test(
+    'Finish gate stays closed when Stock is empty but the table is not close',
+    () {
+      final state = board(
+        tableau: [
+          [
+            for (var i = 0; i < 5; i++)
+              c('spades', 13, faceUp: false, id: 'buried-$i'),
+            c('spades', 8, id: 'up-8'),
+          ],
+          [c('spades', 7, id: 'up-7')],
+          for (var i = 2; i < 10; i++)
+            [
+              for (var n = 0; n < 2; n++)
+                c('spades', 6, faceUp: false, id: 'p$i-$n'),
+              c('spades', 5, id: 'up-$i'),
+            ],
+        ],
+      );
+      expect(canFinish(state), isFalse);
+    },
+  );
+
   test('Finish gate is false while Stock still has cards', () {
     final state = board(
       stock: [c('spades', 5, faceUp: false, id: 'stock-5')],
