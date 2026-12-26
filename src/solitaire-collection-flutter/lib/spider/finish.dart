@@ -3,7 +3,6 @@ library;
 
 import 'dart:collection';
 
-import 'hint.dart';
 import 'reducer.dart';
 import 'rules.dart';
 
@@ -20,6 +19,7 @@ class FinishPlay {
 }
 
 const _finishSearchNodes = 8000;
+const _finishSearchDepth = 7;
 const _finishStepLimit = 60;
 const _finishCloseCompleted = 4;
 const _finishCloseBuried = 10;
@@ -110,106 +110,250 @@ bool _tableLooksClose(GameState state) {
   return buried <= _finishCloseBuried;
 }
 
-List<FinishPlay> _legalPlays(GameState state) {
+class _SearchCard {
+  const _SearchCard(this.suit, this.rank, this.faceUp);
+
+  final String suit;
+  final int rank;
+  final bool faceUp;
+
+  _SearchCard get faceUpCard => faceUp ? this : _SearchCard(suit, rank, true);
+}
+
+class _SearchBoard {
+  _SearchBoard(this.tableau, this.completed, this.suitCount);
+
+  factory _SearchBoard.fromGame(GameState state) => _SearchBoard(
+    [
+      for (final pile in state.tableau)
+        [
+          for (final card in pile)
+            _SearchCard(card.suit, card.rank, card.faceUp),
+        ],
+    ],
+    state.completed.length,
+    state.suitCount,
+  );
+
+  final List<List<_SearchCard>> tableau;
+  final int completed;
+  final SuitCount suitCount;
+
+  bool get won => completed >= spiderCompletedCount;
+
+  String get key {
+    final piles = [
+      for (final pile in tableau)
+        [for (final card in pile) _cardKey(card)].join(','),
+    ]..sort();
+    return '$completed|${piles.join('|')}';
+  }
+
+  String get layoutKey {
+    final piles = [
+      for (final pile in tableau)
+        [for (final card in pile) _cardKey(card)].join(','),
+    ];
+    return '$completed|${piles.join('|')}';
+  }
+
+  String _cardKey(_SearchCard card) {
+    final face = card.faceUp ? '+' : '-';
+    if (suitCount == SuitCount.one) return '${card.rank}$face';
+    return '${card.suit}-${card.rank}$face';
+  }
+
+  _SearchBoard apply(FinishPlay play) {
+    final next = [
+      for (final pile in tableau) [...pile],
+    ];
+    final moving = next[play.from.index].sublist(play.cardIndex);
+    next[play.from.index] = next[play.from.index].sublist(0, play.cardIndex);
+    _flipExposed(next, play.from.index);
+    next[play.onto.index] = [
+      ...next[play.onto.index],
+      for (final card in moving) card.faceUpCard,
+    ];
+    var done = completed;
+    var moved = true;
+    while (moved) {
+      moved = false;
+      for (var col = 0; col < next.length; col++) {
+        if (!_completedRunAt(next[col])) continue;
+        next[col] = next[col].sublist(0, next[col].length - 13);
+        _flipExposed(next, col);
+        done++;
+        moved = true;
+      }
+    }
+    return _SearchBoard(next, done, suitCount);
+  }
+}
+
+void _flipExposed(List<List<_SearchCard>> tableau, int col) {
+  final pile = tableau[col];
+  if (pile.isEmpty || pile.last.faceUp) return;
+  pile[pile.length - 1] = pile.last.faceUpCard;
+}
+
+bool _runIsLegal(List<_SearchCard> pile, int cardIndex) {
+  if (cardIndex < 0 || cardIndex >= pile.length) return false;
+  if (!pile[cardIndex].faceUp) return false;
+  for (var i = cardIndex; i < pile.length - 1; i++) {
+    final a = pile[i];
+    final b = pile[i + 1];
+    if (!b.faceUp) return false;
+    if (a.suit != b.suit) return false;
+    if (b.rank != a.rank - 1) return false;
+  }
+  return true;
+}
+
+bool _canMoveOnto(List<_SearchCard> moving, List<_SearchCard> dest) {
+  if (moving.isEmpty) return false;
+  if (dest.isEmpty) return true;
+  if (!dest.last.faceUp) return false;
+  return moving.first.rank == dest.last.rank - 1;
+}
+
+int _sameSuitSuffixLength(List<_SearchCard> pile) {
+  if (pile.isEmpty || !pile.last.faceUp) return 0;
+  var n = 1;
+  for (var i = pile.length - 2; i >= 0; i--) {
+    final parent = pile[i];
+    final child = pile[i + 1];
+    if (!parent.faceUp) break;
+    if (parent.suit != child.suit) break;
+    if (child.rank != parent.rank - 1) break;
+    n++;
+  }
+  return n;
+}
+
+bool _completedRunAt(List<_SearchCard> pile) {
+  if (pile.length < 13) return false;
+  final start = pile.length - 13;
+  if (pile[start].rank != 13) return false;
+  final suit = pile[start].suit;
+  for (var i = 0; i < 13; i++) {
+    final card = pile[start + i];
+    if (!card.faceUp) return false;
+    if (card.suit != suit) return false;
+    if (card.rank != 13 - i) return false;
+  }
+  return true;
+}
+
+List<FinishPlay> _legalPlays(_SearchBoard board) {
   final plays = <FinishPlay>[];
-  for (var from = 0; from < state.tableau.length; from++) {
-    final pile = state.tableau[from];
+  for (var from = 0; from < board.tableau.length; from++) {
+    final pile = board.tableau[from];
     for (var idx = pile.length - 1; idx >= 0; idx--) {
-      if (!tableauRunIsLegal(pile, idx)) continue;
+      if (!_runIsLegal(pile, idx)) continue;
       final moving = pile.sublist(idx);
-      for (var onto = 0; onto < state.tableau.length; onto++) {
+      for (var onto = 0; onto < board.tableau.length; onto++) {
         if (onto == from) continue;
-        final dest = PileRef.tableau(onto);
-        if (!canMoveOnto(moving, dest, state)) continue;
-        if (idx == 0 && state.tableau[onto].isEmpty) continue;
+        if (!_canMoveOnto(moving, board.tableau[onto])) continue;
+        if (idx == 0 && board.tableau[onto].isEmpty) continue;
         final play = FinishPlay(
           from: PileRef.tableau(from),
           cardIndex: idx,
-          onto: dest,
+          onto: PileRef.tableau(onto),
         );
-        if (!_beneficialPlay(state, play)) continue;
+        if (!_beneficialPlay(board, play)) continue;
         plays.add(play);
       }
     }
   }
-  plays.sort((a, b) => _playScore(state, b).compareTo(_playScore(state, a)));
+  plays.sort((a, b) => _playScore(board, b).compareTo(_playScore(board, a)));
   return plays;
 }
 
-bool _beneficialPlay(GameState state, FinishPlay play) {
-  final hint = HintPlay(
-    from: play.from,
-    cardIndex: play.cardIndex,
-    onto: play.onto,
-  );
-  if (!isBeneficialHint(state, hint)) return false;
-  if (_completesOrUncovers(state, play)) return true;
-  return tableauMoveLengthensSuitRun(
-    state,
-    play.from.index,
-    play.cardIndex,
-    play.onto.index,
-  );
+bool _beneficialPlay(_SearchBoard board, FinishPlay play) {
+  if (_completesOrUncovers(board, play)) return true;
+  final dest = board.tableau[play.onto.index];
+  if (dest.isEmpty) return false;
+  final moving = board.tableau[play.from.index].sublist(play.cardIndex);
+  if (dest.last.suit != moving.first.suit) return false;
+  return _sameSuitSuffixLength([...dest, ...moving]) >
+      _sameSuitSuffixLength(board.tableau[play.from.index]);
 }
 
-bool _completesOrUncovers(GameState state, FinishPlay play) {
-  final dest = state.tableau[play.onto.index];
-  final moving = state.tableau[play.from.index].sublist(play.cardIndex);
-  if (completedRunAt([...dest, ...moving])) return true;
+bool _completesOrUncovers(_SearchBoard board, FinishPlay play) {
+  final dest = board.tableau[play.onto.index];
+  final moving = board.tableau[play.from.index].sublist(play.cardIndex);
+  if (_completedRunAt([...dest, ...moving])) return true;
   if (play.cardIndex == 0) return false;
-  return !state.tableau[play.from.index][play.cardIndex - 1].faceUp;
+  return !board.tableau[play.from.index][play.cardIndex - 1].faceUp;
 }
 
-int _playScore(GameState state, FinishPlay play) {
-  final dest = state.tableau[play.onto.index];
-  final moving = state.tableau[play.from.index].sublist(play.cardIndex);
+int _playScore(_SearchBoard board, FinishPlay play) {
+  final dest = board.tableau[play.onto.index];
+  final moving = board.tableau[play.from.index].sublist(play.cardIndex);
   var score = 0;
-  if (completedRunAt([...dest, ...moving])) score += 100;
+  if (_completedRunAt([...dest, ...moving])) score += 100;
   if (dest.isNotEmpty && dest.last.suit == moving.first.suit) score += 10;
   if (dest.isEmpty) score -= 1;
   return score;
 }
 
-String _searchKey(GameState state) {
-  final piles = [
-    for (final pile in state.tableau)
-      [for (final card in pile) _cardSearchKey(state, card)].join(','),
-  ]..sort();
-  return '${state.completed.length}|${piles.join('|')}';
-}
-
-String _cardSearchKey(GameState state, PlayingCard card) {
-  final face = card.faceUp ? '+' : '-';
-  if (state.suitCount == SuitCount.one) return '${card.rank}$face';
-  return '${card.id}$face';
-}
-
-String? _cachedSearchKey;
-FinishPlay? _cachedSearchPlay;
+List<FinishPlay>? _cachedPath;
+List<String>? _cachedPathKeys;
+String? _cachedNoWinKey;
 
 FinishPlay? _winningPathPlay(GameState start) {
   if (start.won || isWin(start.completed)) return null;
-  final key = _searchKey(start);
-  if (_cachedSearchKey == key) return _cachedSearchPlay;
-  final play = _searchWinningPathPlay(start);
-  _cachedSearchKey = key;
-  _cachedSearchPlay = play;
-  return play;
+  final board = _SearchBoard.fromGame(start);
+  final cached = _cachedPlayFor(board.layoutKey);
+  if (cached != null) return cached;
+  if (_cachedNoWinKey == board.key) return null;
+  final path = _searchWinningPath(board);
+  if (path == null || path.isEmpty) {
+    _cachedPath = null;
+    _cachedPathKeys = null;
+    _cachedNoWinKey = board.key;
+    return null;
+  }
+  _cachedNoWinKey = null;
+  _cachedPath = path;
+  _cachedPathKeys = _pathKeys(board, path);
+  return path.first;
 }
 
-FinishPlay? _searchWinningPathPlay(GameState start) {
-  final queue = Queue<(GameState, FinishPlay?)>();
-  queue.add((start, null));
-  final seen = <String>{_searchKey(start)};
+FinishPlay? _cachedPlayFor(String layoutKey) {
+  final keys = _cachedPathKeys;
+  final path = _cachedPath;
+  if (keys == null || path == null) return null;
+  for (var i = 0; i < keys.length; i++) {
+    if (keys[i] == layoutKey) return path[i];
+  }
+  return null;
+}
+
+List<String> _pathKeys(_SearchBoard start, List<FinishPlay> path) {
+  final keys = <String>[];
+  var board = start;
+  for (final play in path) {
+    keys.add(board.layoutKey);
+    board = board.apply(play);
+  }
+  return keys;
+}
+
+List<FinishPlay>? _searchWinningPath(_SearchBoard start) {
+  final queue = Queue<(_SearchBoard, List<FinishPlay>)>();
+  queue.add((start, const []));
+  final seen = <String>{start.key};
   var nodes = 0;
   while (queue.isNotEmpty) {
     if (nodes++ >= _finishSearchNodes) return null;
-    final (state, first) = queue.removeFirst();
-    if (state.won || isWin(state.completed)) return first;
-    for (final play in _legalPlays(state)) {
-      final next = applyDrop(state, play.onto, play.from, play.cardIndex);
-      if (!seen.add(_searchKey(next))) continue;
-      queue.add((next, first ?? play));
+    final (board, path) = queue.removeFirst();
+    if (board.won) return path;
+    if (path.length >= _finishSearchDepth) continue;
+    for (final play in _legalPlays(board)) {
+      final next = board.apply(play);
+      if (!seen.add(next.key)) continue;
+      queue.add((next, [...path, play]));
     }
   }
   return null;
