@@ -173,7 +173,7 @@ void main() {
     expect(undone.present.tableau[1].single.rank, 9);
   });
 
-  test('Loss is no useful Tableau move and no Stock deal', () {
+  test('Loss is no active Hint and no Stock deal', () {
     final stuck = board(
       tableau: [
         for (var i = 0; i < 10; i++) [c('spades', 13, id: 'k$i')],
@@ -234,6 +234,47 @@ void main() {
         for (var i = 2; i < 10; i++) [c('spades', 13, id: 'k$i')],
       ],
     );
+    expect(canDealStock(state), isFalse);
+    expect(isLoss(state), isFalse);
+  });
+
+  test(
+    'Loss when Stock is empty and every remaining play repeats a seen table',
+    () {
+      final current = board(
+        suitCount: SuitCount.two,
+        tableau: [
+          [c('hearts', 11, id: 'jh1'), c('spades', 10, id: '10s')],
+          [c('hearts', 11, id: 'jh2')],
+          for (var i = 2; i < 10; i++) [c('spades', 13, id: 'k$i')],
+        ],
+      );
+      final after = applyDrop(
+        current,
+        const PileRef.tableau(1),
+        const PileRef.tableau(0),
+        1,
+      );
+      final state = current.copyWith(
+        seenFaceUp: {faceUpTableKey(current), faceUpTableKey(after)},
+      );
+      expect(hintCycle(state), isEmpty);
+      expect(hasTableauMove(state), isTrue);
+      expect(canDealStock(state), isFalse);
+      expect(isLoss(state), isTrue);
+    },
+  );
+
+  test('A new mixed-suit Tableau play still blocks Loss', () {
+    final state = board(
+      suitCount: SuitCount.two,
+      tableau: [
+        [c('hearts', 11, id: 'jh1'), c('spades', 10, id: '10s')],
+        [c('hearts', 11, id: 'jh2')],
+        for (var i = 2; i < 10; i++) [c('spades', 13, id: 'k$i')],
+      ],
+    );
+    expect(hintCycle(state), isNotEmpty);
     expect(canDealStock(state), isFalse);
     expect(isLoss(state), isFalse);
   });

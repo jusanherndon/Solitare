@@ -16,6 +16,8 @@ import 'package:solitaire_collection/main.dart';
 import 'package:solitaire_collection/shared/ui/interactive_pile.dart';
 import 'package:solitaire_collection/klondike/table.dart';
 import 'package:solitaire_collection/spider/history.dart' as spider;
+import 'package:solitaire_collection/spider/reducer.dart' as spider_reducer;
+import 'package:solitaire_collection/spider/rules.dart' as spider_rules;
 
 import 'board.dart';
 import 'spider_board.dart' as spider_board;
@@ -183,6 +185,46 @@ void main() {
     await tester.tap(find.text('Resume'));
     await tester.pump();
     expect(find.text('Undo'), findsOneWidget);
+  });
+
+  testWidgets('Spider seen-table hop Loss shows You lost', (tester) async {
+    final current = spider_board.board(
+      suitCount: spider_rules.SuitCount.two,
+      tableau: [
+        [
+          spider_board.c('hearts', 11, id: 'jh1'),
+          spider_board.c('spades', 10, id: '10s'),
+        ],
+        [spider_board.c('hearts', 11, id: 'jh2')],
+        for (var i = 2; i < 10; i++) [spider_board.c('spades', 13, id: 'k$i')],
+      ],
+    );
+    final after = spider_reducer.applyDrop(
+      current,
+      const spider_rules.PileRef.tableau(1),
+      const spider_rules.PileRef.tableau(0),
+      1,
+    );
+    final store = MemoryResumeStore();
+    await store.saveSpider(
+      spider.GameMeta(
+        present: current.copyWith(
+          seenFaceUp: {
+            spider_rules.faceUpTableKey(current),
+            spider_rules.faceUpTableKey(after),
+          },
+        ),
+        past: const [],
+      ),
+    );
+    await _pumpApp(
+      tester,
+      store: store,
+      settings: MemorySettingsStore(lastVariant: 'spider'),
+    );
+    await tester.tap(find.text('Resume'));
+    await tester.pump();
+    expect(find.text('You lost.'), findsOneWidget);
   });
 
   testWidgets('Spider idle rehome Loss shows You lost', (tester) async {

@@ -1,8 +1,9 @@
-/// Spider Loss: no useful Tableau move and no legal Stock deal.
-/// Idle same-suit rehomes do not block a Loss.
+/// Spider Loss: no active Hint and no legal Stock deal.
+/// Repeats of a seen face-up table do not block a Loss.
 library;
 
+import 'hint.dart';
 import 'rules.dart';
 
 bool isLoss(GameState state) =>
-    !state.won && !hasProgressTableauMove(state) && !canDealStock(state);
+    !state.won && !hasActiveHint(state) && !canDealStock(state);
