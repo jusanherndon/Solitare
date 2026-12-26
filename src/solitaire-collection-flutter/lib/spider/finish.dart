@@ -18,8 +18,8 @@ class FinishPlay {
   final PileRef onto;
 }
 
-const _finishSearchNodes = 10000;
-const _finishStepLimit = 120;
+const _finishSearchNodes = 1000;
+const _finishStepLimit = 60;
 
 GameState applyFinishStep(GameState state) {
   final play = nextFinishPlay(state);
