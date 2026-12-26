@@ -1,6 +1,6 @@
 # Solitaire Collection
 
-Phone app that holds solitaire Variants. Felt-banner chrome (Collection start pages, About, win, loss) plus layout A table and a bottom thumb dock (**Hint**, **Undo**, **New Game**, **Start**). Klondike and Spider are playable.
+Phone app that holds solitaire Variants. Felt-banner chrome (Collection start pages, About, win, loss) plus layout A table and a bottom thumb dock (**Hint**, **Undo**, **New Game**, **Start**). When a Tableau pile would sit under the dock, the dock auto-hides and **Menu** brings it back. Klondike and Spider are playable.
 
 ## Run
 

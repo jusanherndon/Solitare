@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 
@@ -336,7 +338,7 @@ class _InteractivePileState extends State<InteractivePile> {
             builder: (context, constraints) {
               return SizedBox(
                 width: constraints.maxWidth,
-                height: constraints.maxHeight,
+                height: math.max(constraints.maxHeight, height),
                 child: Align(alignment: Alignment.topCenter, child: stack),
               );
             },

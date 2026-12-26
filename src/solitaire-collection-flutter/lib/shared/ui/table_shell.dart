@@ -1,6 +1,8 @@
 /// Shared table: metrics, Tableau, dock, drag, Hint ghost, Finish flight.
 library;
 
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 
 import '../cards.dart';
@@ -12,6 +14,7 @@ import 'interactive_pile.dart';
 
 const tableDockReserve = 100.0;
 const _dockH = 88.0;
+const _menuReserve = 40.0;
 
 const tableFinishFlight = Duration(milliseconds: 650);
 const tableFastFinishFlight = Duration(milliseconds: 325);
@@ -149,6 +152,7 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
   final drag = DragController();
   late final AnimationController _ghost;
   late final AnimationController _flight;
+  var _menuOpen = false;
 
   Duration get _finishFlight =>
       widget.fastFinish ? tableFastFinishFlight : tableFinishFlight;
@@ -209,6 +213,46 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
     super.dispose();
   }
 
+  bool _tableauReachesDock(BoardMetrics metrics, Size size) {
+    final tableauTop =
+        metrics.insets.top +
+        8 +
+        metrics.cardH +
+        (metrics.landscape ? 12.0 : 16.0);
+    final dockTop = size.height - metrics.insets.bottom - 4 - _dockH;
+    for (final pile in widget.tableau) {
+      final n = pile.length;
+      final stackH = metrics.cardH + (n <= 1 ? 0.0 : metrics.fan * (n - 1));
+      if (tableauTop + stackH > dockTop) return true;
+    }
+    return false;
+  }
+
+  double _fittedFan(
+    BoardMetrics metrics,
+    Size size, {
+    required bool dockHidden,
+  }) {
+    var longest = 0;
+    for (final pile in widget.tableau) {
+      if (pile.length > longest) longest = pile.length;
+    }
+    if (longest <= 1) return metrics.fan;
+    final tableauTop =
+        metrics.insets.top +
+        8 +
+        metrics.cardH +
+        (metrics.landscape ? 12.0 : 16.0);
+    final bottomReserve =
+        metrics.insets.bottom +
+        12 +
+        (dockHidden ? _menuReserve : tableDockReserve);
+    final avail = size.height - tableauTop - bottomReserve;
+    final fit = (avail - metrics.cardH) / (longest - 1);
+    if (fit >= metrics.fan) return metrics.fan;
+    return math.max(4.0, fit);
+  }
+
   List<PlayingCard> _ghostCards(TableHintPlay play) {
     final pile = widget.cardsOn(play.from);
     if (play.from.area == 'tableau') {
@@ -230,7 +274,18 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
       chromeTop: 0,
       chromeBottom: tableDockReserve,
     );
-    final card = CardSize(metrics.cardW, metrics.cardH);
+    final overflow = _tableauReachesDock(metrics, media.size);
+    if (!overflow && _menuOpen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _menuOpen) setState(() => _menuOpen = false);
+      });
+    }
+    final dockHidden = overflow && !_menuOpen;
+    final fan = overflow
+        ? _fittedFan(metrics, media.size, dockHidden: dockHidden)
+        : metrics.fan;
+    final layout = fan == metrics.fan ? metrics : metrics.withFan(fan);
+    final card = CardSize(layout.cardW, layout.cardH);
     final play = widget.ghostPlay;
     final hidden = <String>{...widget.hiddenIds};
     final flightPlay = widget.flightPlay;
@@ -250,7 +305,9 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
                 metrics.pad + metrics.insets.left,
                 metrics.insets.top + 8,
                 metrics.pad + metrics.insets.right,
-                metrics.insets.bottom + 12 + tableDockReserve,
+                metrics.insets.bottom +
+                    12 +
+                    (dockHidden ? _menuReserve : tableDockReserve),
               ),
               child: Center(
                 child: ConstrainedBox(
@@ -259,7 +316,7 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
                     children: [
                       widget.topRow(
                         TableTopRowArgs(
-                          metrics: metrics,
+                          metrics: layout,
                           card: card,
                           hits: hits,
                           drag: drag,
@@ -281,7 +338,7 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
                                   pile: PileRef.tableau(i),
                                   cards: widget.tableau[i],
                                   size: card,
-                                  fanOffset: metrics.fan,
+                                  fanOffset: layout.fan,
                                   emptyLabel: ' ',
                                   selectedIds: widget.selectedIds,
                                   hiddenIds: hidden,
@@ -301,31 +358,32 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
                 ),
               ),
             ),
-            _ThumbDock(
-              insets: media.padding,
-              canUndo: widget.canUndo,
-              hintEnabled: widget.hintEnabled,
-              onHint: widget.onHint,
-              onUndo: widget.onUndo,
-              onNewGame: widget.onNewGame,
-              onStart: widget.onStart,
-            ),
+            if (!dockHidden)
+              _ThumbDock(
+                insets: media.padding,
+                canUndo: widget.canUndo,
+                hintEnabled: widget.hintEnabled,
+                onHint: widget.onHint,
+                onUndo: widget.onUndo,
+                onNewGame: widget.onNewGame,
+                onStart: widget.onStart,
+              ),
+            if (overflow)
+              _MenuChip(
+                insets: media.padding,
+                onTap: () => setState(() => _menuOpen = !_menuOpen),
+              ),
             DragOverlay(controller: drag),
             if (play != null)
               AnimatedBuilder(
                 animation: _ghost,
                 builder: (context, _) {
                   final t = Curves.easeInOut.transform(_ghost.value);
-                  final from = _origin(
-                    play.from,
-                    play.cardIndex,
-                    metrics,
-                    hits,
-                  );
+                  final from = _origin(play.from, play.cardIndex, layout, hits);
                   final destIdx = play.onto.area == 'tableau'
                       ? widget.cardsOn(play.onto).length
                       : 0;
-                  final to = _origin(play.onto, destIdx, metrics, hits);
+                  final to = _origin(play.onto, destIdx, layout, hits);
                   final pos = Offset.lerp(from, to, t)!;
                   final cards = _ghostCards(play);
                   return IgnorePointer(
@@ -339,7 +397,7 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
                           for (var i = 0; i < cards.length; i++)
                             Positioned(
                               left: pos.dx,
-                              top: pos.dy + i * metrics.fan,
+                              top: pos.dy + i * layout.fan,
                               child: CardView(card: cards[i], size: card),
                             ),
                         ],
@@ -376,10 +434,10 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
                   final from = _origin(
                     flight.from,
                     fromPile.length - 1,
-                    metrics,
+                    layout,
                     hits,
                   );
-                  final to = _origin(flight.onto, 0, metrics, hits);
+                  final to = _origin(flight.onto, 0, layout, hits);
                   final pos = Offset.lerp(from, to, t)!;
                   return IgnorePointer(
                     child: Stack(
@@ -395,6 +453,47 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
                 },
               ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MenuChip extends StatelessWidget {
+  const _MenuChip({required this.insets, required this.onTap});
+
+  final EdgeInsets insets;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned(
+      left: insets.left + 8,
+      right: insets.right + 8,
+      bottom: insets.bottom + 4,
+      child: Align(
+        alignment: Alignment.center,
+        child: GestureDetector(
+          onTap: onTap,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: const Color(0xF2143D28),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: const Color(0xFFFFD54F), width: 2),
+            ),
+            child: const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+              child: Text(
+                'Menu',
+                style: TextStyle(
+                  color: Color(0xFFFFFFFF),
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  height: 1.15,
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );
