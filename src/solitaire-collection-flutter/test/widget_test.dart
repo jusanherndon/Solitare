@@ -16,6 +16,7 @@ import 'package:solitaire_collection/klondike/table.dart';
 import 'package:solitaire_collection/spider/history.dart' as spider;
 import 'package:solitaire_collection/spider/reducer.dart' as spider_reducer;
 import 'package:solitaire_collection/spider/rules.dart' as spider_rules;
+import 'package:solitaire_collection/spider/table.dart';
 
 import 'app_harness.dart';
 import 'board.dart';
@@ -244,6 +245,109 @@ void main() {
     await tester.tap(hint);
     await tester.pump();
     expect(find.text('You lost.'), findsNothing);
+  });
+
+  spider.GameMeta spiderFinishable() {
+    List<spider_rules.PlayingCard> run(String prefix) => [
+      for (var r = 13; r >= 1; r--)
+        spider_board.c('spades', r, id: '$prefix-$r'),
+    ];
+    return spider.GameMeta(
+      present: spider_board.board(
+        completed: [for (var i = 0; i < 7; i++) run('done$i')],
+        tableau: [
+          [
+            for (var r = 13; r >= 2; r--)
+              spider_board.c('spades', r, id: 'a-$r'),
+          ],
+          [spider_board.c('spades', 1, id: 'a-1')],
+          for (var i = 2; i < 10; i++) <spider_rules.PlayingCard>[],
+        ],
+      ),
+      past: const [],
+    );
+  }
+
+  testWidgets('Resume of a finishable Spider Game shows Finish!', (
+    tester,
+  ) async {
+    final store = MemoryResumeStore();
+    await store.saveSpider(spiderFinishable());
+    await pumpApp(
+      tester,
+      store: store,
+      settings: MemorySettingsStore(lastVariant: 'spider'),
+    );
+    await tester.tap(find.text('Resume'));
+    await tester.pump();
+    expect(find.text('Finish!'), findsOneWidget);
+    expect(find.text('Finish'), findsOneWidget);
+    expect(find.text('Continue'), findsOneWidget);
+    expect(find.text('Winning deal'), findsNothing);
+  });
+
+  testWidgets('Spider Continue hides Finish and lets play continue', (
+    tester,
+  ) async {
+    final store = MemoryResumeStore();
+    await store.saveSpider(spiderFinishable());
+    await pumpApp(
+      tester,
+      store: store,
+      settings: MemorySettingsStore(lastVariant: 'spider'),
+    );
+    await tester.tap(find.text('Resume'));
+    await tester.pump();
+    await tester.tap(find.text('Continue'));
+    await tester.pump();
+    expect(find.text('Finish!'), findsNothing);
+    expect(find.text('You lost.'), findsNothing);
+    if (find.text('Menu').evaluate().isNotEmpty) {
+      await tester.tap(find.text('Menu'));
+      await tester.pump();
+    }
+    expect(find.text('Hint'), findsOneWidget);
+  });
+
+  testWidgets('Spider Finish runs through to You won', (tester) async {
+    final store = MemoryResumeStore();
+    await store.saveSpider(spiderFinishable());
+    await pumpApp(
+      tester,
+      store: store,
+      settings: MemorySettingsStore(lastVariant: 'spider'),
+    );
+    await tester.tap(find.text('Resume'));
+    await tester.pump();
+    await tester.tap(find.text('Finish'));
+    await tester.pump();
+    expect(find.text('Finish!'), findsNothing);
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(SpiderTable.finishFlight);
+    }
+    expect(find.text('You won!'), findsOneWidget);
+    expect(find.text('Winning deal'), findsOneWidget);
+  });
+
+  testWidgets('Spider Fast Finish runs the Finish animation at double speed', (
+    tester,
+  ) async {
+    final store = MemoryResumeStore();
+    await store.saveSpider(spiderFinishable());
+    await pumpApp(
+      tester,
+      store: store,
+      settings: MemorySettingsStore(lastVariant: 'spider', fastFinish: true),
+    );
+    await tester.tap(find.text('Resume'));
+    await tester.pump();
+    await tester.tap(find.text('Finish'));
+    await tester.pump();
+    expect(find.text('Finish!'), findsNothing);
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(SpiderTable.fastFinishFlight);
+    }
+    expect(find.text('You won!'), findsOneWidget);
   });
 
   testWidgets('Spider Settings shows suit counts and hides Klondike ones', (

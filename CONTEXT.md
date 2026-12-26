@@ -85,7 +85,7 @@ A table-chrome control that previews a legal play from face-up cards without mak
 _Avoid_: auto-move, autocomplete, tip, suggest
 
 **Finish**:
-A mid-Game overlay that offers to complete a win when only completing plays remain. In Klondike those plays go onto the Foundations.
+A mid-Game overlay that offers to complete a win when only completing plays remain. In Klondike those plays go onto the Foundations. In Spider those plays complete a King-to-Ace run, which then leaves the Tableau.
 _Avoid_: autocomplete, auto-complete, auto-win
 
 **Win**:

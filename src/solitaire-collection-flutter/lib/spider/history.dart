@@ -3,6 +3,7 @@ library;
 
 import '../shared/undo.dart' as undo;
 import 'deal.dart';
+import 'finish.dart';
 import 'reducer.dart';
 import 'rules.dart';
 
@@ -48,6 +49,14 @@ class GameMetaAction extends MetaAction {
   final GameAction action;
 }
 
+class FinishMetaAction extends MetaAction {
+  const FinishMetaAction();
+}
+
+class FinishStepMetaAction extends MetaAction {
+  const FinishStepMetaAction();
+}
+
 class ContinueFinishMetaAction extends MetaAction {
   const ContinueFinishMetaAction();
 }
@@ -68,6 +77,32 @@ GameMeta reduceMeta(GameMeta state, MetaAction action) {
   switch (action) {
     case UndoMetaAction():
       return undo.undoGameMeta(state, won: state.present.won);
+    case FinishMetaAction():
+      var meta = state;
+      for (var i = 0; i < 16; i++) {
+        if (meta.present.won) break;
+        final stepped = applyFinishStep(meta.present);
+        final next = stepped.copyWith(
+          won: isWin(stepped.completed),
+          selection: null,
+        );
+        if (boardKey(next) == boardKey(meta.present)) break;
+        meta = meta.copyWith(present: next, past: [...meta.past, meta.present]);
+      }
+      return meta;
+    case FinishStepMetaAction():
+      final stepped = applyFinishStep(state.present);
+      final next = stepped.copyWith(
+        won: isWin(stepped.completed),
+        selection: null,
+      );
+      if (boardKey(next) == boardKey(state.present)) {
+        return state.copyWith(present: next);
+      }
+      return state.copyWith(
+        present: next,
+        past: [...state.past, state.present],
+      );
     case ContinueFinishMetaAction():
       return state.copyWith(finishContinued: true);
     case GameMetaAction(:final action):
