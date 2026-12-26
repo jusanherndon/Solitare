@@ -3,6 +3,7 @@ library;
 
 import 'dart:collection';
 
+import 'hint.dart';
 import 'reducer.dart';
 import 'rules.dart';
 
@@ -106,15 +107,24 @@ List<FinishPlay> _legalPlays(GameState state) {
         final dest = PileRef.tableau(onto);
         if (!canMoveOnto(moving, dest, state)) continue;
         if (idx == 0 && state.tableau[onto].isEmpty) continue;
-        plays.add(
-          FinishPlay(from: PileRef.tableau(from), cardIndex: idx, onto: dest),
+        final play = FinishPlay(
+          from: PileRef.tableau(from),
+          cardIndex: idx,
+          onto: dest,
         );
+        if (!_beneficialPlay(state, play)) continue;
+        plays.add(play);
       }
     }
   }
   plays.sort((a, b) => _playScore(state, b).compareTo(_playScore(state, a)));
   return plays;
 }
+
+bool _beneficialPlay(GameState state, FinishPlay play) => isBeneficialHint(
+  state,
+  HintPlay(from: play.from, cardIndex: play.cardIndex, onto: play.onto),
+);
 
 int _playScore(GameState state, FinishPlay play) {
   final dest = state.tableau[play.onto.index];
