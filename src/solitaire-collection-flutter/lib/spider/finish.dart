@@ -1,6 +1,8 @@
 /// Finish overlay gate and Tableau plays that can still win.
 library;
 
+import 'dart:collection';
+
 import 'reducer.dart';
 import 'rules.dart';
 
@@ -25,11 +27,11 @@ GameState applyFinishStep(GameState state) {
   return applyDrop(state, play.onto, play.from, play.cardIndex);
 }
 
-/// Prefer a play that completes a King-to-Ace run. When every card is face
-/// up, a setup play is allowed if it sits on a path to a win.
+/// Prefer a play that completes a King-to-Ace run. After Stock is empty, a
+/// setup play is allowed if it sits on a path to a win.
 FinishPlay? nextFinishPlay(GameState state) {
-  final completing = _nextCompletingPlay(state);
-  if (completing != null) return completing;
+  if (state.won || state.stock.isNotEmpty) return null;
+  if (_completingChainWins(state)) return _nextCompletingPlay(state);
   if (!_readyForOpenSearch(state)) return null;
   return _winningPathPlay(state);
 }
@@ -38,7 +40,6 @@ bool canFinish(GameState state) {
   if (state.won) return false;
   if (state.stock.isNotEmpty) return false;
   if (_completingChainWins(state)) return true;
-  if (!_allFaceUp(state)) return false;
   return _winningPathPlay(state) != null;
 }
 
@@ -91,17 +92,7 @@ bool _completingChainWins(GameState state) {
   return next.won || isWin(next.completed);
 }
 
-bool _readyForOpenSearch(GameState state) =>
-    state.stock.isEmpty && _allFaceUp(state) && !state.won;
-
-bool _allFaceUp(GameState state) {
-  for (final pile in state.tableau) {
-    for (final card in pile) {
-      if (!card.faceUp) return false;
-    }
-  }
-  return true;
-}
+bool _readyForOpenSearch(GameState state) => state.stock.isEmpty && !state.won;
 
 List<FinishPlay> _legalPlays(GameState state) {
   final plays = <FinishPlay>[];
@@ -138,7 +129,9 @@ int _playScore(GameState state, FinishPlay play) {
 String _searchKey(GameState state) {
   final piles = [
     for (final pile in state.tableau)
-      [for (final card in pile) card.id].join(','),
+      [
+        for (final card in pile) '${card.id}${card.faceUp ? '+' : '-'}',
+      ].join(','),
   ]..sort();
   return '${state.completed.length}|${piles.join('|')}';
 }
@@ -157,19 +150,19 @@ FinishPlay? _winningPathPlay(GameState start) {
 }
 
 FinishPlay? _searchWinningPathPlay(GameState start) {
+  final queue = Queue<(GameState, FinishPlay?)>();
+  queue.add((start, null));
+  final seen = <String>{_searchKey(start)};
   var nodes = 0;
-  FinishPlay? walk(GameState state, FinishPlay? first, Set<String> seen) {
-    if (state.won || isWin(state.completed)) return first;
+  while (queue.isNotEmpty) {
     if (nodes++ >= _finishSearchNodes) return null;
-    if (!seen.add(_searchKey(state))) return null;
+    final (state, first) = queue.removeFirst();
+    if (state.won || isWin(state.completed)) return first;
     for (final play in _legalPlays(state)) {
       final next = applyDrop(state, play.onto, play.from, play.cardIndex);
-      final hit = walk(next, first ?? play, seen);
-      if (hit != null) return hit;
-      if (nodes >= _finishSearchNodes) return null;
+      if (!seen.add(_searchKey(next))) continue;
+      queue.add((next, first ?? play));
     }
-    return null;
   }
-
-  return walk(start, null, <String>{});
+  return null;
 }

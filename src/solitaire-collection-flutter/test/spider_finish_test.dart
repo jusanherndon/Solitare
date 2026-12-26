@@ -57,19 +57,22 @@ void main() {
   );
 
   test(
-    'Finish gate stays closed when a setup play is needed and a card is face down',
+    'Finish gate holds when a face-down card remains and a setup play still wins',
     () {
       final state = board(
-        completed: _completed(7),
+        completed: _completed(6),
         tableau: [
-          _kingTo(3, 'a'),
+          [c('spades', 1, faceUp: false, id: 'b-1'), ..._kingTo(3, 'a')],
           [c('spades', 2, id: 'a-2')],
           [c('spades', 1, id: 'a-1')],
-          [c('spades', 8, faceUp: false, id: 'buried-8')],
+          _kingTo(2, 'b'),
           for (var i = 4; i < 10; i++) <PlayingCard>[],
         ],
       );
-      expect(canFinish(state), isFalse);
+      expect(canFinish(state), isTrue);
+      final won = applyFinish(state);
+      expect(won.won, isTrue);
+      expect(won.completed, hasLength(8));
     },
   );
 

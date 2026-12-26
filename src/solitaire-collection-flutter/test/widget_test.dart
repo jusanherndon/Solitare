@@ -351,6 +351,49 @@ void main() {
     );
   }
 
+  spider.GameMeta spiderFinishableBuriedSetup() {
+    List<spider_rules.PlayingCard> run(String prefix) => [
+      for (var r = 13; r >= 1; r--)
+        spider_board.c('spades', r, id: '$prefix-$r'),
+    ];
+    List<spider_rules.PlayingCard> kingTo(int through, String prefix) => [
+      for (var r = 13; r >= through; r--)
+        spider_board.c('spades', r, id: '$prefix-$r'),
+    ];
+    return spider.GameMeta(
+      present: spider_board.board(
+        completed: [for (var i = 0; i < 6; i++) run('done$i')],
+        tableau: [
+          [
+            spider_board.c('spades', 1, faceUp: false, id: 'b-1'),
+            ...kingTo(3, 'a'),
+          ],
+          [spider_board.c('spades', 2, id: 'a-2')],
+          [spider_board.c('spades', 1, id: 'a-1')],
+          kingTo(2, 'b'),
+          for (var i = 4; i < 10; i++) <spider_rules.PlayingCard>[],
+        ],
+      ),
+      past: const [],
+    );
+  }
+
+  testWidgets(
+    'Resume of a Spider setup Game with a face-down card shows Finish!',
+    (tester) async {
+      final store = MemoryResumeStore();
+      await store.saveSpider(spiderFinishableBuriedSetup());
+      await pumpApp(
+        tester,
+        store: store,
+        settings: MemorySettingsStore(lastVariant: 'spider'),
+      );
+      await tester.tap(find.text('Resume'));
+      await tester.pump();
+      expect(find.text('Finish!'), findsOneWidget);
+    },
+  );
+
   testWidgets('Resume of an all-face-up Spider setup Game shows Finish!', (
     tester,
   ) async {
