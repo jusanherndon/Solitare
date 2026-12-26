@@ -18,8 +18,8 @@ class FinishPlay {
   final PileRef onto;
 }
 
-const _finishSearchNodes = 8000;
-const _finishSearchDepth = 7;
+const _finishSearchNodes = 20000;
+const _finishSearchDepth = 9;
 const _finishStepLimit = 60;
 const _finishCloseCompleted = 4;
 const _finishCloseBuried = 10;
@@ -141,26 +141,25 @@ class _SearchBoard {
 
   bool get won => completed >= spiderCompletedCount;
 
-  String get key {
-    final piles = [
-      for (final pile in tableau)
-        [for (final card in pile) _cardKey(card)].join(','),
-    ]..sort();
-    return '$completed|${piles.join('|')}';
+  _PackedKey get key {
+    final piles = [for (final pile in tableau) _encodePile(pile)]
+      ..sort(_compareCodes);
+    return _PackedKey([completed, for (final pile in piles) ...pile]);
   }
 
-  String get layoutKey {
-    final piles = [
-      for (final pile in tableau)
-        [for (final card in pile) _cardKey(card)].join(','),
-    ];
-    return '$completed|${piles.join('|')}';
-  }
+  _PackedKey get layoutKey =>
+      _PackedKey([completed, for (final pile in tableau) ..._encodePile(pile)]);
 
-  String _cardKey(_SearchCard card) {
-    final face = card.faceUp ? '+' : '-';
-    if (suitCount == SuitCount.one) return '${card.rank}$face';
-    return '${card.suit}-${card.rank}$face';
+  List<int> _encodePile(List<_SearchCard> pile) => [
+    pile.length,
+    for (final card in pile) _cardCode(card),
+  ];
+
+  int _cardCode(_SearchCard card) {
+    if (suitCount == SuitCount.one) {
+      return card.rank | (card.faceUp ? 0x10 : 0);
+    }
+    return card.rank | (_suitCode(card.suit) << 4) | (card.faceUp ? 0x40 : 0);
   }
 
   _SearchBoard apply(FinishPlay play) {
@@ -188,6 +187,42 @@ class _SearchBoard {
     }
     return _SearchBoard(next, done, suitCount);
   }
+}
+
+class _PackedKey {
+  _PackedKey(this.codes) : hash = Object.hashAll(codes);
+
+  final List<int> codes;
+  final int hash;
+
+  @override
+  int get hashCode => hash;
+
+  @override
+  bool operator ==(Object other) {
+    if (other is! _PackedKey) return false;
+    if (hash != other.hash || codes.length != other.codes.length) return false;
+    for (var i = 0; i < codes.length; i++) {
+      if (codes[i] != other.codes[i]) return false;
+    }
+    return true;
+  }
+}
+
+int _suitCode(String suit) => switch (suit) {
+  'hearts' => 1,
+  'diamonds' => 2,
+  'clubs' => 3,
+  _ => 0,
+};
+
+int _compareCodes(List<int> a, List<int> b) {
+  final n = a.length < b.length ? a.length : b.length;
+  for (var i = 0; i < n; i++) {
+    final diff = a[i] - b[i];
+    if (diff != 0) return diff;
+  }
+  return a.length - b.length;
 }
 
 void _flipExposed(List<List<_SearchCard>> tableau, int col) {
@@ -298,8 +333,8 @@ int _playScore(_SearchBoard board, FinishPlay play) {
 }
 
 List<FinishPlay>? _cachedPath;
-List<String>? _cachedPathKeys;
-String? _cachedNoWinKey;
+List<_PackedKey>? _cachedPathKeys;
+_PackedKey? _cachedNoWinKey;
 
 FinishPlay? _winningPathPlay(GameState start) {
   if (start.won || isWin(start.completed)) return null;
@@ -320,7 +355,7 @@ FinishPlay? _winningPathPlay(GameState start) {
   return path.first;
 }
 
-FinishPlay? _cachedPlayFor(String layoutKey) {
+FinishPlay? _cachedPlayFor(_PackedKey layoutKey) {
   final keys = _cachedPathKeys;
   final path = _cachedPath;
   if (keys == null || path == null) return null;
@@ -330,8 +365,8 @@ FinishPlay? _cachedPlayFor(String layoutKey) {
   return null;
 }
 
-List<String> _pathKeys(_SearchBoard start, List<FinishPlay> path) {
-  final keys = <String>[];
+List<_PackedKey> _pathKeys(_SearchBoard start, List<FinishPlay> path) {
+  final keys = <_PackedKey>[];
   var board = start;
   for (final play in path) {
     keys.add(board.layoutKey);
@@ -343,7 +378,7 @@ List<String> _pathKeys(_SearchBoard start, List<FinishPlay> path) {
 List<FinishPlay>? _searchWinningPath(_SearchBoard start) {
   final queue = Queue<(_SearchBoard, List<FinishPlay>)>();
   queue.add((start, const []));
-  final seen = <String>{start.key};
+  final seen = <_PackedKey>{start.key};
   var nodes = 0;
   while (queue.isNotEmpty) {
     if (nodes++ >= _finishSearchNodes) return null;
