@@ -85,7 +85,7 @@ A table-chrome control that previews a legal play from face-up cards without mak
 _Avoid_: auto-move, autocomplete, tip, suggest
 
 **Finish**:
-A mid-Game overlay that offers to complete a win when the remaining plays can finish the Game. In Klondike those plays go onto the Foundations. In Spider, Stock must be empty. After each Spider move, Finish may search when the table looks close: at least four completed runs, or at most ten face-down Tableau cards. That search uses beneficial face-up Tableau plays that complete a run, uncover, or grow a longer suit sequence, looking for a path to eight completed runs.
+A mid-Game overlay that offers to complete a win when the remaining plays can finish the Game. In Klondike those plays go onto the Foundations. In Spider, Stock must be empty. After each Spider move, Finish may search when the table looks close: at least four completed runs and at most ten face-down Tableau cards. That search uses beneficial face-up Tableau plays that complete a run, uncover, or grow a longer suit sequence, looking for a path to eight completed runs.
 _Avoid_: autocomplete, auto-complete, auto-win
 
 **Win**:

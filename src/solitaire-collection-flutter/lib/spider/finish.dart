@@ -100,7 +100,7 @@ bool _readyForOpenSearch(GameState state) =>
     state.stock.isEmpty && !state.won && _tableLooksClose(state);
 
 bool _tableLooksClose(GameState state) {
-  if (state.completed.length >= _finishCloseCompleted) return true;
+  if (state.completed.length < _finishCloseCompleted) return false;
   var buried = 0;
   for (final pile in state.tableau) {
     for (final card in pile) {
