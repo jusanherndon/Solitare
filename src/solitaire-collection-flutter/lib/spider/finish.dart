@@ -173,11 +173,15 @@ int _playScore(GameState state, FinishPlay play) {
 String _searchKey(GameState state) {
   final piles = [
     for (final pile in state.tableau)
-      [
-        for (final card in pile) '${card.id}${card.faceUp ? '+' : '-'}',
-      ].join(','),
+      [for (final card in pile) _cardSearchKey(state, card)].join(','),
   ]..sort();
   return '${state.completed.length}|${piles.join('|')}';
+}
+
+String _cardSearchKey(GameState state, PlayingCard card) {
+  final face = card.faceUp ? '+' : '-';
+  if (state.suitCount == SuitCount.one) return '${card.rank}$face';
+  return '${card.id}$face';
 }
 
 String? _cachedSearchKey;
