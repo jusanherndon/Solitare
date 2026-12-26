@@ -19,7 +19,7 @@ class FinishPlay {
   final PileRef onto;
 }
 
-const _finishSearchNodes = 2000;
+const _finishSearchNodes = 4000;
 const _finishStepLimit = 60;
 const _finishCloseCompleted = 4;
 const _finishCloseBuried = 10;
