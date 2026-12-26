@@ -182,10 +182,16 @@ List<HintPlay> hintCycle(GameState state) {
 bool hasActiveHint(GameState state) => hintCycle(state).isNotEmpty;
 
 HintPlay? autoMoveHintPlay(GameState state, PileRef from, int cardIndex) {
+  HintPlay? emptyPlay;
   for (final play in hintCycle(state)) {
-    if (play.from.sameAs(from) && play.cardIndex == cardIndex) return play;
+    if (!play.from.sameAs(from) || play.cardIndex != cardIndex) continue;
+    if (state.tableau[play.onto.index].isEmpty) {
+      emptyPlay ??= play;
+      continue;
+    }
+    return play;
   }
-  return null;
+  return emptyPlay;
 }
 
 class HintCursor {

@@ -77,7 +77,7 @@ A Spider Game type that uses four suits.
 _Avoid_: hard spider, four suit (as the type name)
 
 **Auto-move**:
-A double-tap or double-click that sends a card or run to the play Hint would show. Cards do not fly by themselves.
+A double-tap or double-click that sends a card or run to the play Hint would show. Spider Auto-move prefers a Tableau card pile over an empty pile when both are legal for that card. Cards do not fly by themselves.
 _Avoid_: hint, autocomplete, auto-complete
 
 **Hint**:
