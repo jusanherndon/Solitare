@@ -393,11 +393,6 @@ class _CollectionSessionState extends State<CollectionSession> {
       !meta.finishContinued &&
       !_klondike.won(meta.present);
 
-  bool _offersSpiderFinish(spider.GameMeta meta) =>
-      _spider.canFinish(meta.present) &&
-      !meta.finishContinued &&
-      !_spider.won(meta.present);
-
   _Screen _playScreen(GameMeta meta) {
     if (_klondike.won(meta.present)) return _Screen.win;
     if (_offersFinish(meta)) return _Screen.finish;
@@ -407,7 +402,6 @@ class _CollectionSessionState extends State<CollectionSession> {
 
   _Screen _spiderPlayScreen(spider.GameMeta meta) {
     if (_spider.won(meta.present)) return _Screen.win;
-    if (_offersSpiderFinish(meta)) return _Screen.finish;
     if (_spider.isLoss(meta.present)) return _Screen.loss;
     return _Screen.table;
   }
@@ -440,14 +434,6 @@ class _CollectionSessionState extends State<CollectionSession> {
     final current = _spiderTable;
     if (current == null) return;
     final next = _spider.reduce(current, action);
-    if (_screen == _Screen.finishing) {
-      setState(() => _spiderTable = next);
-      if (next.present.won) {
-        setState(() => _screen = _Screen.win);
-        unawaited(_clearSpiderSaved());
-      }
-      return;
-    }
     final screen = _spiderPlayScreen(next);
     setState(() {
       _spiderTable = next;
@@ -656,13 +642,7 @@ class _CollectionSessionState extends State<CollectionSession> {
         _confirmWinning = false;
       }),
       onFinish: () => setState(() => _screen = _Screen.finishing),
-      onContinueFinish: () {
-        if (_playingSpider) {
-          _onSpiderAction(const spider.ContinueFinishMetaAction());
-          return;
-        }
-        _onAction(const ContinueFinishMetaAction());
-      },
+      onContinueFinish: () => _onAction(const ContinueFinishMetaAction()),
     );
   }
 
@@ -688,8 +668,6 @@ class _CollectionSessionState extends State<CollectionSession> {
                 SpiderTable(
                   meta: spiderTable,
                   playEnabled: _screen == _Screen.table,
-                  finishing: _screen == _Screen.finishing,
-                  fastFinish: _fastFinish,
                   debug: _debug,
                   onAction: _onSpiderAction,
                   onStart: () {
@@ -705,7 +683,6 @@ class _CollectionSessionState extends State<CollectionSession> {
                   onRequestNewGame: () =>
                       _requestDeal(fromPool: false, wouldDiscard: true),
                 ),
-                if (_screen == _Screen.finish) FinishOverlay(nav: nav),
                 if (_screen == _Screen.win) WinOverlay(nav: nav),
                 if (_screen == _Screen.loss) LossOverlay(nav: nav),
               ],

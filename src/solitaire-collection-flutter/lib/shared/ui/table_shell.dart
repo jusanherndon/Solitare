@@ -32,15 +32,10 @@ class TableHintPlay {
 }
 
 class TableFinishPlay {
-  const TableFinishPlay({
-    required this.from,
-    required this.onto,
-    this.cardIndex,
-  });
+  const TableFinishPlay({required this.from, required this.onto});
 
   final PileRef from;
   final PileRef onto;
-  final int? cardIndex;
 }
 
 class TableTopRowArgs {
@@ -296,12 +291,7 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
     final flightPlay = widget.flightPlay;
     if (flightPlay != null) {
       final pile = widget.cardsOn(flightPlay.from);
-      if (pile.isNotEmpty) {
-        final start = flightPlay.cardIndex ?? pile.length - 1;
-        for (var i = start; i < pile.length; i++) {
-          hidden.add(pile[i].id);
-        }
-      }
+      if (pile.isNotEmpty) hidden.add(pile.last.id);
     }
 
     return AbsorbPointer(
@@ -441,23 +431,22 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
                   final t = Curves.easeInOut.transform(_flight.value);
                   final fromPile = widget.cardsOn(flight.from);
                   if (fromPile.isEmpty) return const SizedBox.shrink();
-                  final start = flight.cardIndex ?? fromPile.length - 1;
-                  final cards = fromPile.sublist(start);
-                  final from = _origin(flight.from, start, layout, hits);
-                  final destIdx = flight.onto.area == 'tableau'
-                      ? widget.cardsOn(flight.onto).length
-                      : 0;
-                  final to = _origin(flight.onto, destIdx, layout, hits);
+                  final from = _origin(
+                    flight.from,
+                    fromPile.length - 1,
+                    layout,
+                    hits,
+                  );
+                  final to = _origin(flight.onto, 0, layout, hits);
                   final pos = Offset.lerp(from, to, t)!;
                   return IgnorePointer(
                     child: Stack(
                       children: [
-                        for (var i = 0; i < cards.length; i++)
-                          Positioned(
-                            left: pos.dx,
-                            top: pos.dy + i * layout.fan,
-                            child: CardView(card: cards[i], size: card),
-                          ),
+                        Positioned(
+                          left: pos.dx,
+                          top: pos.dy,
+                          child: CardView(card: fromPile.last, size: card),
+                        ),
                       ],
                     ),
                   );

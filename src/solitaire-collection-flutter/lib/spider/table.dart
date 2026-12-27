@@ -1,7 +1,5 @@
-/// Spider table: Variant layout and Hint/Finish on the shared shell.
+/// Spider table: Variant layout and Hint on the shared shell.
 library;
-
-import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
@@ -12,7 +10,6 @@ import '../shared/ui/table_shell.dart';
 import '../shared/variant.dart';
 import 'deal.dart';
 import 'debug_log.dart';
-import 'finish.dart';
 import 'hint.dart';
 import 'history.dart';
 import 'reducer.dart';
@@ -26,8 +23,6 @@ class SpiderTable extends StatefulWidget {
     required this.onStart,
     required this.onRequestNewGame,
     this.playEnabled = true,
-    this.finishing = false,
-    this.fastFinish = false,
     this.debug = false,
   });
 
@@ -36,12 +31,7 @@ class SpiderTable extends StatefulWidget {
   final VoidCallback onStart;
   final VoidCallback onRequestNewGame;
   final bool playEnabled;
-  final bool finishing;
-  final bool fastFinish;
   final bool debug;
-
-  static const finishFlight = tableFinishFlight;
-  static const fastFinishFlight = tableFastFinishFlight;
 
   @override
   State<SpiderTable> createState() => SpiderTableState();
@@ -49,8 +39,6 @@ class SpiderTable extends StatefulWidget {
 
 class SpiderTableState extends State<SpiderTable> {
   final _hint = TableHintSession();
-  TableFinishPlay? _flightPlay;
-  Completer<void>? _flightDone;
 
   GameState get _state => widget.meta.present;
 
@@ -58,11 +46,6 @@ class SpiderTableState extends State<SpiderTable> {
   void initState() {
     super.initState();
     _rebuildCycle();
-    if (widget.finishing) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        unawaited(_runFinish());
-      });
-    }
   }
 
   @override
@@ -71,42 +54,6 @@ class SpiderTableState extends State<SpiderTable> {
     if (boardKey(oldWidget.meta.present) != boardKey(_state)) {
       _cancelGhost();
       _rebuildCycle();
-    }
-    if (widget.finishing && !oldWidget.finishing) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        unawaited(_runFinish());
-      });
-    }
-  }
-
-  var _runningFinish = false;
-
-  Future<void> _runFinish() async {
-    if (_runningFinish) return;
-    _runningFinish = true;
-    try {
-      while (mounted && widget.finishing && !_state.won) {
-        final play = nextFinishPlay(_state);
-        if (play == null) break;
-        final done = Completer<void>();
-        _flightDone = done;
-        setState(
-          () => _flightPlay = TableFinishPlay(
-            from: play.from,
-            onto: play.onto,
-            cardIndex: play.cardIndex,
-          ),
-        );
-        await done.future;
-        if (!mounted) return;
-        setState(() => _flightPlay = null);
-        final stepped = applyFinishStep(_state);
-        widget.onAction(const FinishStepMetaAction());
-        if (stepped.won || isWin(stepped.completed)) break;
-        await Future<void>.delayed(Duration.zero);
-      }
-    } finally {
-      _runningFinish = false;
     }
   }
 
@@ -132,12 +79,6 @@ class SpiderTableState extends State<SpiderTable> {
     setState(() => _hint.onGhostComplete());
   }
 
-  void _onFlightComplete() {
-    final done = _flightDone;
-    _flightDone = null;
-    if (done != null && !done.isCompleted) done.complete();
-  }
-
   @override
   Widget build(BuildContext context) {
     final selected = selectedCardIds(_state);
@@ -158,10 +99,7 @@ class SpiderTableState extends State<SpiderTable> {
       canUndo: widget.meta.past.isNotEmpty,
       hintEnabled: !hintEmpty,
       playEnabled: widget.playEnabled,
-      finishing: widget.finishing,
-      fastFinish: widget.fastFinish,
       ghostPlay: _hint.ghostPlay,
-      flightPlay: _flightPlay,
       debugText: debugText,
       onHint: _onHint,
       onUndo: () {
@@ -181,7 +119,6 @@ class SpiderTableState extends State<SpiderTable> {
       onDrop: (onto, from, i) =>
           _dispatch(DropAction(onto, from: from, cardIndex: i)),
       onGhostComplete: _onGhostComplete,
-      onFlightComplete: _onFlightComplete,
       topRow: (args) => _TopRow(
         state: _state,
         metrics: args.metrics,

@@ -2,7 +2,6 @@
 library;
 
 import 'codec.dart';
-import 'finish.dart' as finish;
 import 'hint.dart';
 import 'history.dart';
 import 'loss.dart' as loss;
@@ -21,7 +20,7 @@ class SpiderAdapter {
 
   bool won(GameState state) => state.won;
 
-  bool canFinish(GameState state) => finish.canFinish(state);
+  bool canFinish(GameState state) => false;
 
   bool isLoss(GameState state) => loss.isLoss(state);
 
