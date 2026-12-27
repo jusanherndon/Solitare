@@ -54,6 +54,23 @@ class BoardMetrics {
   final double fan;
   final Insets insets;
   final bool touch;
+
+  BoardMetrics withFan(double fan) => BoardMetrics(
+    width: width,
+    height: height,
+    landscape: landscape,
+    uiScale: uiScale,
+    boardMax: boardMax,
+    gap: gap,
+    pad: pad,
+    cardW: cardW,
+    cardH: cardH,
+    topCardW: topCardW,
+    topCardH: topCardH,
+    fan: fan,
+    insets: insets,
+    touch: touch,
+  );
 }
 
 bool coarsePointer() {

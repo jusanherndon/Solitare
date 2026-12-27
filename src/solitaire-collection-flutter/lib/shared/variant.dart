@@ -34,7 +34,7 @@ const collectionVariants = [
     id: spiderVariantId,
     title: 'Spider',
     felt: spiderFelt,
-    playable: false,
+    playable: true,
   ),
 ];
 

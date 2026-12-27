@@ -141,6 +141,26 @@ class SettingsScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 12),
                     ],
+                    if (nav.settingsVariantId == spiderVariantId) ...[
+                      _SettingsToggle(
+                        label: '1-suit',
+                        on: nav.spiderSuits == 1,
+                        onTap: () => nav.onSpiderSuits(1),
+                      ),
+                      const SizedBox(height: 12),
+                      _SettingsToggle(
+                        label: '2-suit',
+                        on: nav.spiderSuits == 2,
+                        onTap: () => nav.onSpiderSuits(2),
+                      ),
+                      const SizedBox(height: 12),
+                      _SettingsToggle(
+                        label: '4-suit',
+                        on: nav.spiderSuits == 4,
+                        onTap: () => nav.onSpiderSuits(4),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                     _SettingsToggle(
                       label: 'Fast Finish',
                       on: nav.fastFinish,

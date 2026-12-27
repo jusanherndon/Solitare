@@ -1,29 +1,10 @@
 /// Shared useful plays for Hint and Auto-move.
 library;
 
+import '../shared/play.dart';
 import 'rules.dart';
 
-class HintPlay {
-  const HintPlay({
-    required this.from,
-    required this.cardIndex,
-    required this.onto,
-  });
-
-  final PileRef from;
-  final int cardIndex;
-  final PileRef onto;
-
-  @override
-  bool operator ==(Object other) =>
-      other is HintPlay &&
-      from == other.from &&
-      cardIndex == other.cardIndex &&
-      onto == other.onto;
-
-  @override
-  int get hashCode => Object.hash(from, cardIndex, onto);
-}
+export '../shared/play.dart' show HintPlay;
 
 List<PlayingCard> _moving(GameState state, PileRef from, int cardIndex) {
   final pile = getPile(state, from);

@@ -1,10 +1,12 @@
 /// Hint cycle: legal face-up plays. New plays only while any exist. Not Auto-move.
 library;
 
+import '../shared/play.dart';
 import 'plays.dart';
 import 'reducer.dart';
 import 'rules.dart';
 
+export '../shared/play.dart' show HintCursor;
 export 'plays.dart';
 
 bool _isNew(GameState state, HintPlay play) {
@@ -12,16 +14,16 @@ bool _isNew(GameState state, HintPlay play) {
   return !state.seenFaceUp.contains(faceUpTableKey(next));
 }
 
-PlayingCard? _playCard(GameState state, HintPlay play) {
-  final pile = getPile(state, play.from);
-  if (play.cardIndex < 0 || play.cardIndex >= pile.length) return null;
-  return pile[play.cardIndex];
-}
+PlayingCard? _playCard(GameState state, HintPlay play) =>
+    hintPlayCard(play, (pile) => getPile(state, pile));
 
 /// Reverse of a play while that card still sits where the play put it.
 bool _blockedByLoopStop(GameState state, HintPlay play) {
   final moving = _playCard(state, play);
   if (moving == null) return false;
+  if (blockedByReverseLoopStop(play, moving, state.hintLoopStops)) {
+    return true;
+  }
   for (final stop in state.hintLoopStops) {
     if (stop.cardId != moving.id) continue;
     if (stop.onto.area == PileArea.foundation &&
@@ -30,9 +32,6 @@ bool _blockedByLoopStop(GameState state, HintPlay play) {
     }
     if (stop.from.area == PileArea.foundation &&
         play.onto.area == PileArea.foundation) {
-      return true;
-    }
-    if (play.from.sameAs(stop.onto) && play.onto.sameAs(stop.from)) {
       return true;
     }
   }
@@ -129,19 +128,4 @@ HintPlay? autoMoveHintPlay(GameState state, PileRef from, int cardIndex) {
     if (play.from.sameAs(from) && play.cardIndex == cardIndex) return play;
   }
   return null;
-}
-
-class HintCursor {
-  HintCursor(this.plays);
-  final List<HintPlay> plays;
-  int index = 0;
-
-  bool get isEmpty => plays.isEmpty;
-
-  HintPlay? get current => plays.isEmpty ? null : plays[index];
-
-  void advance() {
-    if (plays.isEmpty) return;
-    index = (index + 1) % plays.length;
-  }
 }

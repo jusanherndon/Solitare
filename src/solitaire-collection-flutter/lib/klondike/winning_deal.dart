@@ -3,6 +3,7 @@ library;
 
 import 'dart:math';
 
+import '../shared/winning_deal.dart';
 import 'rules.dart';
 import 'winning_deal_pool.dart';
 
@@ -10,7 +11,5 @@ List<int> winningDealSeeds(DrawType drawType) => drawType == DrawType.drawThree
     ? drawThreeWinningDealSeeds
     : drawOneWinningDealSeeds;
 
-int pickWinningDealSeed(DrawType drawType, [Random? random]) {
-  final pool = winningDealSeeds(drawType);
-  return pool[(random ?? Random()).nextInt(pool.length)];
-}
+int pickWinningDealSeed(DrawType drawType, [Random? random]) =>
+    pickWinningDealSeedFromPool(winningDealSeeds(drawType), random);

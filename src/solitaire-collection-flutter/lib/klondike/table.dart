@@ -9,6 +9,7 @@ import '../shared/ui/board_metrics.dart';
 import '../shared/ui/card_view.dart';
 import '../shared/ui/drag_overlay.dart';
 import '../shared/ui/interactive_pile.dart';
+import '../shared/ui/table_hint.dart';
 import '../shared/ui/table_shell.dart';
 import '../shared/variant.dart';
 import 'deal.dart';
@@ -53,8 +54,7 @@ class KlondikeTable extends StatefulWidget {
 }
 
 class KlondikeTableState extends State<KlondikeTable> {
-  HintCursor? _cursor;
-  TableHintPlay? _ghostPlay;
+  final _hint = TableHintSession();
   TableFinishPlay? _flightPlay;
   Completer<void>? _flightDone;
 
@@ -113,12 +113,11 @@ class KlondikeTableState extends State<KlondikeTable> {
   }
 
   void _rebuildCycle() {
-    _cursor = HintCursor(hintCycle(_state));
+    _hint.rebuild(hintCycle(_state));
   }
 
   void _cancelGhost({bool advance = false}) {
-    if (advance) _cursor?.advance();
-    _ghostPlay = null;
+    _hint.cancelGhost(advance: advance);
   }
 
   void _dispatch(GameAction action) {
@@ -127,30 +126,12 @@ class KlondikeTableState extends State<KlondikeTable> {
   }
 
   void _onHint() {
-    final cursor = _cursor ?? HintCursor(hintCycle(_state));
-    _cursor = cursor;
-    if (cursor.isEmpty) return;
-    if (_ghostPlay != null) {
-      setState(() => _cancelGhost(advance: true));
-      return;
-    }
-    final play = cursor.current;
-    if (play == null) return;
-    setState(() {
-      _ghostPlay = TableHintPlay(
-        from: play.from,
-        cardIndex: play.cardIndex,
-        onto: play.onto,
-      );
-    });
+    setState(() => _hint.onHint(() => hintCycle(_state)));
   }
 
   void _onGhostComplete() {
     if (!mounted) return;
-    setState(() {
-      _cursor?.advance();
-      _ghostPlay = null;
-    });
+    setState(() => _hint.onGhostComplete());
   }
 
   void _onFlightComplete() {
@@ -179,7 +160,7 @@ class KlondikeTableState extends State<KlondikeTable> {
   @override
   Widget build(BuildContext context) {
     final selected = selectedCardIds(_state);
-    final hintEmpty = _cursor?.isEmpty ?? true;
+    final hintEmpty = _hint.hintEmpty;
     final debugText = widget.debug
         ? [
             debugGameLine(_state, undos: widget.meta.past.length),
@@ -198,7 +179,7 @@ class KlondikeTableState extends State<KlondikeTable> {
       playEnabled: widget.playEnabled,
       finishing: widget.finishing,
       fastFinish: widget.fastFinish,
-      ghostPlay: _ghostPlay,
+      ghostPlay: _hint.ghostPlay,
       flightPlay: _flightPlay,
       debugText: debugText,
       cardOrigin: _cardOrigin,

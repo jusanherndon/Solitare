@@ -1,0 +1,188 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:solitaire_collection/klondike/history.dart' as klondike;
+import 'package:solitaire_collection/klondike/reducer.dart' as klondike_reducer;
+import 'package:solitaire_collection/klondike/rules.dart' as klondike_rules;
+import 'package:solitaire_collection/klondike/table.dart';
+import 'package:solitaire_collection/spider/history.dart' as spider;
+import 'package:solitaire_collection/spider/reducer.dart' as spider_reducer;
+import 'package:solitaire_collection/spider/rules.dart' as spider_rules;
+import 'package:solitaire_collection/spider/table.dart';
+
+import 'board.dart' as klondike_board;
+import 'spider_board.dart' as spider_board;
+
+Future<void> _pumpPhone(WidgetTester tester, Widget child) async {
+  tester.view.physicalSize = const Size(390, 844);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  await tester.pumpWidget(
+    MediaQuery(
+      data: const MediaQueryData(size: Size(390, 844)),
+      child: Directionality(textDirection: TextDirection.ltr, child: child),
+    ),
+  );
+  await tester.pump();
+  await tester.pump();
+}
+
+Offset _lowestCardCenter(WidgetTester tester, String rank, String glyph) {
+  Offset? lowest;
+  for (final element in find.text(rank).evaluate()) {
+    final stack = find.ancestor(
+      of: find.byWidget(element.widget),
+      matching: find.byType(Stack),
+    );
+    if (stack.evaluate().isEmpty) continue;
+    final glyphs = find.descendant(of: stack.first, matching: find.text(glyph));
+    if (glyphs.evaluate().isEmpty) continue;
+    final center = tester.getCenter(stack.first);
+    if (lowest == null || center.dy > lowest.dy) lowest = center;
+  }
+  if (lowest == null) fail('no card $rank$glyph');
+  return lowest;
+}
+
+List<spider_rules.PlayingCard> _spiderLongPile() {
+  return [
+    for (var i = 0; i < 30; i++)
+      spider_board.c('spades', 13 - (i % 8), id: 'long$i'),
+    spider_board.c('spades', 3, id: 'bottom3'),
+  ];
+}
+
+void main() {
+  testWidgets('short Spider Tableau keeps the dock on screen', (tester) async {
+    await _pumpPhone(
+      tester,
+      SpiderTable(
+        meta: spider.GameMeta(
+          present: spider_board.board(
+            tableau: [
+              [
+                spider_board.c('spades', 5, id: '5s'),
+                spider_board.c('spades', 4, id: '4s'),
+              ],
+              [spider_board.c('spades', 3, id: '3s')],
+              ...spider_board.emptyTableau().skip(2),
+            ],
+          ),
+          past: const [],
+        ),
+        onAction: (_) {},
+        onStart: () {},
+        onRequestNewGame: () {},
+      ),
+    );
+    expect(find.text('Hint'), findsOneWidget);
+    expect(find.text('Undo'), findsOneWidget);
+    expect(find.text('New Game'), findsOneWidget);
+    expect(find.text('Start'), findsOneWidget);
+  });
+
+  testWidgets(
+    'Spider dock auto-hides when a dealt card sits under it, and that card can move',
+    (tester) async {
+      final actions = <spider.MetaAction>[];
+      await _pumpPhone(
+        tester,
+        SpiderTable(
+          meta: spider.GameMeta(
+            present: spider_board.board(
+              tableau: [
+                _spiderLongPile(),
+                [spider_board.c('spades', 4, id: '4s')],
+                ...spider_board.emptyTableau().skip(2),
+              ],
+            ),
+            past: const [],
+          ),
+          onAction: actions.add,
+          onStart: () {},
+          onRequestNewGame: () {},
+        ),
+      );
+      expect(find.text('Hint'), findsNothing);
+      expect(find.text('Undo'), findsNothing);
+      expect(find.text('New Game'), findsNothing);
+      expect(find.text('Start'), findsNothing);
+      expect(find.text('Menu'), findsOneWidget);
+      await tester.tap(find.text('Menu'));
+      await tester.pump();
+      expect(find.text('Hint'), findsOneWidget);
+      await tester.tap(find.text('Menu'));
+      await tester.pump();
+      expect(find.text('Hint'), findsNothing);
+
+      final from = _lowestCardCenter(tester, '3', '♠');
+      final to = _lowestCardCenter(tester, '4', '♠');
+      await tester.timedDragFrom(
+        from,
+        to - from,
+        const Duration(milliseconds: 300),
+      );
+      await tester.pump();
+      final drops = actions
+          .whereType<spider.GameMetaAction>()
+          .map((a) => a.action)
+          .whereType<spider_reducer.DropAction>()
+          .toList();
+      expect(drops, isNotEmpty, reason: 'the covered 3♠ could not be dragged');
+      expect(drops.last.onto, const spider_rules.PileRef.tableau(1));
+    },
+  );
+
+  testWidgets(
+    'Klondike dock auto-hides when a Tableau card sits under it, and that card can move',
+    (tester) async {
+      final actions = <klondike.MetaAction>[];
+      await _pumpPhone(
+        tester,
+        KlondikeTable(
+          meta: klondike.GameMeta(
+            present: klondike_board.board(
+              tableau: [
+                [
+                  for (var i = 0; i < 28; i++)
+                    klondike_board.c(
+                      i.isEven ? 'spades' : 'hearts',
+                      13 - (i % 5),
+                    ),
+                  klondike_board.c('diamonds', 6),
+                ],
+                [klondike_board.c('clubs', 7)],
+                [],
+                [],
+                [],
+                [],
+                [],
+              ],
+            ),
+            past: const [],
+          ),
+          onAction: actions.add,
+          onStart: () {},
+          onRequestNewGame: () {},
+        ),
+      );
+      expect(find.text('Hint'), findsNothing);
+
+      final from = _lowestCardCenter(tester, '6', '♦');
+      final to = _lowestCardCenter(tester, '7', '♣');
+      await tester.timedDragFrom(
+        from,
+        to - from,
+        const Duration(milliseconds: 300),
+      );
+      await tester.pump();
+      final drops = actions
+          .whereType<klondike.GameMetaAction>()
+          .map((a) => a.action)
+          .whereType<klondike_reducer.DropAction>()
+          .toList();
+      expect(drops, isNotEmpty, reason: 'the covered 6♦ could not be dragged');
+      expect(drops.last.onto, const klondike_rules.PileRef.tableau(1));
+    },
+  );
+}
