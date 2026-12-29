@@ -46,6 +46,24 @@ void main() {
     expect(tops[playableStart] - tops[playableStart - 1], packedFan);
   });
 
+  test('a pile with face-down cards keeps its tail from spilling out', () {
+    final cards = [
+      for (var i = 0; i < 8; i++) c('spades', 13, faceUp: false),
+      for (var rank = 9; rank >= 1; rank--) c('spades', rank),
+    ];
+    expect(playableCount(cards), 9);
+
+    final tops = collapsedCardTops(
+      cards: cards,
+      cardH: 60,
+      upFan: 30,
+      downFan: 30,
+      availH: 180,
+    );
+    expect(stackHeight(tops, 60), lessThanOrEqualTo(180));
+    expect(tops.last - tops[tops.length - 2], 30);
+  });
+
   test('a fully playable pile shows as many readable cards as fit', () {
     final cards = [for (var rank = 13; rank >= 1; rank--) c('spades', rank)];
     expect(playableCount(cards), 13);

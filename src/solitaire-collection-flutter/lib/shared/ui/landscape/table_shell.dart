@@ -161,9 +161,17 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
       final dx = box == null ? 0.0 : (box.width - metrics.cardW) / 2;
       final cards = widget.cardsOn(pile);
       final tops = pile.index < _pileTops.length ? _pileTops[pile.index] : null;
-      final top = tops != null && cardIndex < tops.length
-          ? tops[cardIndex]
-          : _cardTop(cards, cardIndex, metrics.fan, _downFan);
+      final double top;
+      if (tops != null && cardIndex < tops.length) {
+        top = tops[cardIndex];
+      } else if (tops != null && tops.isNotEmpty && cardIndex == tops.length) {
+        final lastGap = tops.length >= 2
+            ? tops.last - tops[tops.length - 2]
+            : metrics.fan;
+        top = tops.last + math.max(lastGap, metrics.fan);
+      } else {
+        top = _cardTop(cards, cardIndex, metrics.fan, _downFan);
+      }
       return hits.toGlobal(pile, Offset(dx, top)) ?? Offset.zero;
     }
     return hits.origin(pile) ?? Offset.zero;
@@ -344,6 +352,15 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
     return [pile.last];
   }
 
+  double _ghostFan(TableHintPlay play, int i, BoardMetrics layout) {
+    if (play.from.area == 'tableau' && play.from.index < _pileTops.length) {
+      final tops = _pileTops[play.from.index];
+      final from = play.cardIndex;
+      if (from + i < tops.length) return tops[from + i] - tops[from];
+    }
+    return i * layout.fan;
+  }
+
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
@@ -502,7 +519,7 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
                           for (var i = 0; i < cards.length; i++)
                             Positioned(
                               left: pos.dx,
-                              top: pos.dy + i * layout.fan,
+                              top: pos.dy + _ghostFan(play, i, layout),
                               child: CardView(card: cards[i], size: card),
                             ),
                         ],

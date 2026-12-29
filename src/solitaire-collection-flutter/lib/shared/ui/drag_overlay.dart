@@ -11,6 +11,7 @@ class DragVisual {
     required this.delta,
     required this.size,
     required this.fanOffset,
+    this.cardOffsets,
   });
 
   final List<PlayingCard> cards;
@@ -18,6 +19,18 @@ class DragVisual {
   final Offset delta;
   final CardSize size;
   final double fanOffset;
+  final List<double>? cardOffsets;
+
+  double offsetFor(int index) {
+    final offsets = cardOffsets;
+    if (offsets != null && index < offsets.length) return offsets[index];
+    return index * fanOffset;
+  }
+
+  double get stackSpan {
+    if (cards.isEmpty) return size.height;
+    return offsetFor(cards.length - 1) + size.height;
+  }
 
   DragVisual copyWith({Offset? delta}) => DragVisual(
     cards: cards,
@@ -25,6 +38,7 @@ class DragVisual {
     delta: delta ?? this.delta,
     size: size,
     fanOffset: fanOffset,
+    cardOffsets: cardOffsets,
   );
 }
 
@@ -88,7 +102,7 @@ class _DragOverlayState extends State<DragOverlay> {
                 for (var i = 0; i < visual.cards.length; i++)
                   Positioned(
                     left: origin.dx + delta.dx,
-                    top: origin.dy + delta.dy + i * visual.fanOffset,
+                    top: origin.dy + delta.dy + visual.offsetFor(i),
                     child: CardView(card: visual.cards[i], size: visual.size),
                   ),
               ],

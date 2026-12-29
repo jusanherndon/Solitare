@@ -93,12 +93,26 @@ class _InteractivePileState extends State<InteractivePile> {
     return top;
   }
 
+  int _readableTailStart() {
+    final cards = widget.cards;
+    final tops = widget.cardTops;
+    if (tops == null || cards.length < 2) return 0;
+    for (var i = 0; i < cards.length - 1; i++) {
+      if (tops[i + 1] - tops[i] + 0.1 >= widget.fanOffset) return i;
+    }
+    return cards.length - 1;
+  }
+
   int _pickIndex(double localY) {
     final cards = widget.cards;
     if (cards.isEmpty) return 0;
     if (widget.wasteFan) return cards.length - 1;
     final fan = widget.fanOffset;
     if (fan <= 0) return cards.length - 1;
+    final tailStart = _readableTailStart();
+    if (tailStart > 0 && localY < _cardTop(tailStart)) {
+      if (cards.first.faceUp) return 0;
+    }
     var idx = 0;
     for (var i = 0; i < cards.length; i++) {
       if (localY >= _cardTop(i)) idx = i;
@@ -241,6 +255,10 @@ class _InteractivePileState extends State<InteractivePile> {
           delta: delta,
           size: widget.size,
           fanOffset: widget.fanOffset,
+          cardOffsets: [
+            for (var i = 0; i < lifted.length; i++)
+              _cardTop(g.cardIndex + i) - _cardTop(g.cardIndex),
+          ],
         ),
       );
       setState(() {});
@@ -264,10 +282,7 @@ class _InteractivePileState extends State<InteractivePile> {
       if (target == null && visual != null) {
         final fan = visual.fanOffset;
         final box = _key.currentContext?.findRenderObject() as RenderBox?;
-        final localSize = Size(
-          visual.size.width,
-          visual.size.height + fan * (visual.cards.length - 1),
-        );
+        final localSize = Size(visual.size.width, visual.stackSpan);
         late final Rect cardRect;
         if (box != null && box.hasSize && box.attached) {
           final localPile = widget.expandHitBox

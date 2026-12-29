@@ -72,8 +72,19 @@ List<double> collapsedCardTops({
 
   bool fits(List<double> tops) => stackHeight(tops, cardH) <= availH;
 
-  if (!wholePlayable) {
+  final hasFaceDown = cards.any((card) => !card.faceUp);
+  if (!wholePlayable && !hasFaceDown) {
     return layoutFrom(playableStart);
+  }
+
+  if (hasFaceDown) {
+    final kept = layoutFrom(playableStart);
+    if (fits(kept)) return kept;
+    for (var start = playableStart + 1; start < cards.length; start++) {
+      final tops = layoutFrom(start);
+      if (fits(tops)) return tops;
+    }
+    return layoutFrom(cards.length - 1);
   }
 
   for (var start = 0; start < cards.length; start++) {
