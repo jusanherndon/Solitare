@@ -17,6 +17,7 @@ export '../table_play.dart';
 
 const tableDockReserve = 100.0;
 const tableTopGap = 2.0;
+const tableTableauGap = 6.0;
 const tableBottomGap = 12.0;
 const _dockH = 88.0;
 const _menuReserve = 40.0;
@@ -224,7 +225,7 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
   }
 
   double _tableauTop(BoardMetrics metrics) {
-    return metrics.insets.top + tableTopGap + metrics.topRowH + 12.0;
+    return metrics.insets.top + tableTopGap + metrics.topRowH + tableTableauGap;
   }
 
   double _dockTop(BoardMetrics metrics, Size size) {
@@ -466,7 +467,7 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
                           onDrop: widget.onDrop,
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: tableTableauGap),
                       Expanded(
                         child: LayoutBuilder(
                           builder: (context, constraints) {

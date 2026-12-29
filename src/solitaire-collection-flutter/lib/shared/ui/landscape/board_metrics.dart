@@ -136,7 +136,7 @@ BoardMetrics computeBoardMetrics({
       chromeTop +
       chromeBottom +
       2 +
-      12 +
+      6 +
       10 +
       12 +
       (touch ? 16 : 12);

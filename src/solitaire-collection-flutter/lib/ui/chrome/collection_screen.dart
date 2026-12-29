@@ -378,7 +378,7 @@ class _SpiderLandscapeBackdrop extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: tableTableauGap),
                 Expanded(
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
