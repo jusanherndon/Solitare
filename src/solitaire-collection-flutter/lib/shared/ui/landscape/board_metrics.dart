@@ -152,7 +152,7 @@ BoardMetrics computeBoardMetrics({
     cardW -= 1;
   }
   cardW = cardW.clamp(minCard, maxCard);
-  cardW = math.max(minCard, (cardW * 0.75).roundToDouble());
+  cardW = math.max(minCard, (cardW * 0.65).roundToDouble());
 
   final cardH = cardW * cardRatio;
   final topCardW = cardW * 0.5;
