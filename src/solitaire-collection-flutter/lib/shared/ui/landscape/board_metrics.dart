@@ -171,10 +171,12 @@ BoardMetrics computeBoardMetrics({
   cardW = math.max(minCard, (cardW * 0.65).roundToDouble());
 
   final cardH = cardW * cardRatio;
-  final topCardW = cardW * 0.5;
-  final topCardH = cardH * 0.5;
-  final stockCardW = topCardW * 1.5;
-  final stockCardH = topCardH * 1.5;
+  final halfCardW = cardW * 0.5;
+  final halfCardH = cardH * 0.5;
+  final topCardW = halfCardW + 7;
+  final topCardH = topCardW * cardRatio;
+  final stockCardW = halfCardW * 1.5;
+  final stockCardH = halfCardH * 1.5;
   final topRowH = math.max(topCardH, stockCardH);
   final maxFan = fanSlots <= 0
       ? fanFor(cardW)
