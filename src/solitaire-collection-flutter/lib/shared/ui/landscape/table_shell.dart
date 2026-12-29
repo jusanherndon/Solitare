@@ -16,6 +16,8 @@ import 'board_metrics.dart';
 export '../table_play.dart';
 
 const tableDockReserve = 100.0;
+const tableTopGap = 2.0;
+const tableBottomGap = 12.0;
 const _dockH = 88.0;
 const _menuReserve = 40.0;
 
@@ -204,7 +206,7 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
   }
 
   double _tableauTop(BoardMetrics metrics) {
-    return metrics.insets.top + 8 + metrics.topRowH + 12.0;
+    return metrics.insets.top + tableTopGap + metrics.topRowH + 12.0;
   }
 
   bool _tableauReachesDock(BoardMetrics metrics, Size size) {
@@ -326,20 +328,19 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
             Padding(
               padding: EdgeInsets.fromLTRB(
                 metrics.pad + metrics.insets.left,
-                metrics.insets.top + 8,
+                metrics.insets.top + tableTopGap,
                 metrics.pad +
                     metrics.insets.right +
                     (widget.leftHanded
                         ? 0
                         : (dockHidden ? _menuReserve : tableDockReserve)),
                 metrics.insets.bottom +
-                    12 +
+                    tableBottomGap +
                     (widget.leftHanded
                         ? (dockHidden ? _menuReserve : tableDockReserve)
                         : 0),
               ),
-              child: Align(
-                alignment: const Alignment(-0.5, 0),
+              child: Center(
                 child: ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: metrics.boardMax),
                   child: Column(
@@ -427,7 +428,7 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
               Positioned(
                 left: metrics.insets.left + 12,
                 right: metrics.insets.right + 12,
-                top: metrics.insets.top + 4,
+                top: metrics.insets.top + tableTopGap,
                 child: IgnorePointer(
                   child: Text(
                     widget.debugText!,
@@ -560,7 +561,7 @@ class _ThumbDock extends StatelessWidget {
       );
     }
     return Positioned(
-      top: insets.top + 8,
+      top: insets.top + tableTopGap,
       bottom: insets.bottom + 8,
       right: insets.right + 4,
       child: SizedBox(

@@ -152,6 +152,7 @@ class _TopRow extends StatelessWidget {
     final stockStep = (metrics.stockCardW * 0.12).clamp(3.0, 10.0);
     final dealsLeft = state.stock.length ~/ spiderDealSize;
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (var i = 0; i < spiderCompletedCount; i++) ...[
           if (i > 0) SizedBox(width: metrics.gap),

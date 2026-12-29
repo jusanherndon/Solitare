@@ -334,19 +334,21 @@ class _SpiderLandscapeBackdrop extends StatelessWidget {
       child: Padding(
         padding: EdgeInsets.fromLTRB(
           metrics.pad + metrics.insets.left,
-          metrics.insets.top + 8,
+          metrics.insets.top + tableTopGap,
           metrics.pad +
               metrics.insets.right +
               (leftHanded ? 0 : tableDockReserve),
-          metrics.insets.bottom + 12 + (leftHanded ? tableDockReserve : 0),
+          metrics.insets.bottom +
+              tableBottomGap +
+              (leftHanded ? tableDockReserve : 0),
         ),
-        child: Align(
-          alignment: const Alignment(-0.5, 0),
+        child: Center(
           child: ConstrainedBox(
             constraints: BoxConstraints(maxWidth: metrics.boardMax),
             child: Column(
               children: [
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     for (var i = 0; i < 8; i++) ...[
                       if (i > 0) SizedBox(width: metrics.gap),

@@ -119,7 +119,7 @@ BoardMetrics computeBoardMetrics({
       insets.bottom +
       chromeTop +
       chromeBottom +
-      8 +
+      2 +
       12 +
       10 +
       12 +
