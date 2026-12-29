@@ -47,7 +47,7 @@ Offset _lowestCardCenter(WidgetTester tester, String rank, String glyph) {
 
 List<spider_rules.PlayingCard> _spiderLongPile() {
   return [
-    for (var i = 0; i < 30; i++)
+    for (var i = 0; i < 70; i++)
       spider_board.c('spades', 13 - (i % 8), id: 'long$i'),
     spider_board.c('spades', 3, id: 'bottom3'),
   ];
@@ -163,10 +163,84 @@ void main() {
       ),
     );
 
-    final ten = tester.getCenter(find.text('10'));
-    final nine = tester.getCenter(find.text('9'));
-    expect((nine - ten).distance, greaterThanOrEqualTo(28));
+    final two = tester.getCenter(find.text('2'));
+    final ace = tester.getCenter(find.text('A'));
+    expect((ace - two).distance, greaterThanOrEqualTo(28));
   });
+
+  testWidgets(
+    'a mixed Spider pile keeps every playable card readable and packs the rest',
+    (tester) async {
+      await _pumpPhone(
+        tester,
+        SpiderTable(
+          meta: spider.GameMeta(
+            present: spider_board.board(
+              tableau: [
+                [
+                  for (var i = 0; i < 60; i++)
+                    spider_board.c('spades', 13, faceUp: false, id: 'down$i'),
+                  spider_board.c('hearts', 13, id: 'kh'),
+                  spider_board.c('spades', 9, id: 'up9'),
+                  spider_board.c('spades', 8, id: 'up8'),
+                  spider_board.c('spades', 7, id: 'up7'),
+                ],
+                ...spider_board.emptyTableau().skip(1),
+              ],
+            ),
+            past: const [],
+          ),
+          onAction: (_) {},
+          onStart: () {},
+          onRequestNewGame: () {},
+        ),
+      );
+
+      final eight = tester.getCenter(find.text('8'));
+      final seven = tester.getCenter(find.text('7'));
+      final nine = tester.getCenter(find.text('9'));
+      final king = tester.getCenter(find.text('K'));
+      final playableGap = (seven - eight).distance;
+      expect(playableGap, greaterThanOrEqualTo(28));
+      expect((eight - nine).distance, greaterThanOrEqualTo(28));
+      expect((nine - king).distance, lessThan(playableGap));
+    },
+  );
+
+  testWidgets(
+    'a fully playable Spider pile shows as many readable cards as fit',
+    (tester) async {
+      await _pumpPhone(
+        tester,
+        SpiderTable(
+          meta: spider.GameMeta(
+            present: spider_board.board(
+              tableau: [
+                [
+                  for (var rank = 13; rank >= 1; rank--)
+                    spider_board.c('spades', rank, id: 'run$rank'),
+                ],
+                ...spider_board.emptyTableau().skip(1),
+              ],
+            ),
+            past: const [],
+          ),
+          onAction: (_) {},
+          onStart: () {},
+          onRequestNewGame: () {},
+        ),
+      );
+
+      final two = tester.getCenter(find.text('2'));
+      final ace = tester.getCenter(find.text('A'));
+      final playableGap = (ace - two).distance;
+      expect(playableGap, greaterThanOrEqualTo(28));
+
+      final king = tester.getCenter(find.text('K'));
+      final queen = tester.getCenter(find.text('Q'));
+      expect((queen - king).distance, lessThan(playableGap));
+    },
+  );
 
   testWidgets(
     'overflowing Spider piles pack face-down cards tighter than face-up cards',

@@ -12,6 +12,7 @@ import '../drag_overlay.dart';
 import '../interactive_pile.dart';
 import '../table_play.dart';
 import 'board_metrics.dart';
+import 'pile_collapse.dart';
 
 export '../table_play.dart';
 
@@ -145,6 +146,7 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
       widget.fastFinish ? tableFastFinishFlight : tableFinishFlight;
 
   var _downFan = 0.0;
+  var _pileTops = const <List<double>>[];
 
   TableCardOrigin get _origin => widget.cardOrigin ?? _mixedCardOrigin;
 
@@ -158,7 +160,10 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
       final box = hits.size(pile);
       final dx = box == null ? 0.0 : (box.width - metrics.cardW) / 2;
       final cards = widget.cardsOn(pile);
-      final top = _cardTop(cards, cardIndex, metrics.fan, _downFan);
+      final tops = pile.index < _pileTops.length ? _pileTops[pile.index] : null;
+      final top = tops != null && cardIndex < tops.length
+          ? tops[cardIndex]
+          : _cardTop(cards, cardIndex, metrics.fan, _downFan);
       return hits.toGlobal(pile, Offset(dx, top)) ?? Offset.zero;
     }
     return hits.origin(pile) ?? Offset.zero;
@@ -228,13 +233,6 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
     return metrics.insets.top + tableTopGap + metrics.topRowH + tableTableauGap;
   }
 
-  double _dockTop(BoardMetrics metrics, Size size) {
-    return size.height -
-        metrics.insets.bottom -
-        12 -
-        (widget.leftHanded ? tableDockReserve : 0);
-  }
-
   double _availHeight(BoardMetrics metrics, Size size) {
     final bottomReserve =
         metrics.insets.bottom + 12 + (widget.leftHanded ? tableDockReserve : 0);
@@ -254,87 +252,12 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
     return top;
   }
 
-  double _stackHeight(
-    List<PlayingCard> pile,
-    BoardMetrics layout,
-    double downFan,
-  ) {
-    if (pile.isEmpty) return layout.cardH;
-    return _cardTop(pile, pile.length - 1, layout.fan, downFan) + layout.cardH;
-  }
-
-  double _longestStack(BoardMetrics layout, double downFan) {
-    var longest = layout.cardH;
-    for (final pile in widget.tableau) {
-      final stackH = _stackHeight(pile, layout, downFan);
-      if (stackH > longest) longest = stackH;
-    }
-    return longest;
-  }
-
-  bool _tableauReachesDock(BoardMetrics metrics, Size size, {double? downFan}) {
-    final tableauTop = _tableauTop(metrics);
-    final dockTop = _dockTop(metrics, size);
-    final packed = downFan ?? metrics.fan;
-    for (final pile in widget.tableau) {
-      if (tableauTop + _stackHeight(pile, metrics, packed) > dockTop) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  double _fitFan({
-    required double lo,
-    required double hi,
-    required double avail,
-    required double Function(double fan) heightAt,
-  }) {
-    if (heightAt(hi) <= avail) return hi;
-    if (heightAt(lo) > avail) return lo;
-    var low = lo;
-    var high = hi;
-    for (var i = 0; i < 20; i++) {
-      final mid = (low + high) / 2;
-      if (heightAt(mid) <= avail) {
-        low = mid;
-      } else {
-        high = mid;
-      }
-    }
-    return low;
-  }
-
-  ({double up, double down}) _fittedFans(BoardMetrics metrics, Size size) {
-    final avail = _availHeight(metrics, size);
-    if (_longestStack(metrics, metrics.fan) <= avail) {
-      return (up: metrics.fan, down: metrics.fan);
-    }
-    const minDownFan = 4.0;
-    final fittedDown = _fitFan(
-      lo: minDownFan,
-      hi: metrics.fan,
-      avail: avail,
-      heightAt: (down) => _longestStack(metrics, down),
-    );
-    if (_longestStack(metrics, fittedDown) <= avail) {
-      return (up: metrics.fan, down: fittedDown);
-    }
-    final readable = readableFanFor(metrics.cardW, metrics.cardH);
-    final fittedUp = _fitFan(
-      lo: readable,
-      hi: metrics.fan,
-      avail: avail,
-      heightAt: (up) => _longestStack(metrics.withFan(up), minDownFan),
-    );
-    return (up: fittedUp, down: minDownFan);
-  }
-
   Widget _pile({
     required int index,
     required CardSize card,
     required BoardMetrics layout,
     required double downFan,
+    required List<double> cardTops,
     required Set<String> hidden,
   }) {
     return InteractivePile(
@@ -343,6 +266,7 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
       size: card,
       fanOffset: layout.fan,
       downFanOffset: downFan,
+      cardTops: cardTops,
       emptyLabel: ' ',
       selectedIds: widget.selectedIds,
       hiddenIds: hidden,
@@ -359,6 +283,7 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
     required CardSize card,
     required BoardMetrics layout,
     required double downFan,
+    required List<List<double>> pileTops,
     required Set<String> hidden,
   }) {
     return Row(
@@ -371,11 +296,43 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
               card: card,
               layout: layout,
               downFan: downFan,
+              cardTops: i < pileTops.length ? pileTops[i] : const [],
               hidden: hidden,
             ),
           ),
       ],
     );
+  }
+
+  List<List<double>> _collapsedTops(
+    BoardMetrics layout,
+    double downFan,
+    double availH,
+  ) {
+    final tailFan = math.max(
+      layout.fan,
+      readableFanFor(layout.cardW, layout.cardH),
+    );
+    return [
+      for (final pile in widget.tableau)
+        collapsedCardTops(
+          cards: pile,
+          cardH: layout.cardH,
+          upFan: layout.fan,
+          downFan: downFan,
+          availH: availH,
+          tailFan: tailFan,
+        ),
+    ];
+  }
+
+  double _collapsedLongest(List<List<double>> pileTops, double cardH) {
+    var longest = cardH;
+    for (final tops in pileTops) {
+      final stackH = stackHeight(tops, cardH);
+      if (stackH > longest) longest = stackH;
+    }
+    return longest;
   }
 
   List<PlayingCard> _ghostCards(TableHintPlay play) {
@@ -400,17 +357,12 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
       chromeBottom: widget.leftHanded ? tableDockReserve : 0,
       chromeRight: widget.leftHanded ? 0 : tableDockReserve,
     );
-    final needsFit = _tableauReachesDock(metrics, media.size);
-    final fans = needsFit
-        ? _fittedFans(metrics, media.size)
-        : (up: metrics.fan, down: metrics.fan);
-    final layout = fans.up == metrics.fan ? metrics : metrics.withFan(fans.up);
-    _downFan = fans.down;
-    final overflow = _tableauReachesDock(
-      layout,
-      media.size,
-      downFan: fans.down,
-    );
+    final layout = metrics;
+    _downFan = metrics.fan;
+    final availH = _availHeight(layout, media.size);
+    final pileTops = _collapsedTops(layout, metrics.fan, availH);
+    _pileTops = pileTops;
+    final overflow = _collapsedLongest(pileTops, layout.cardH) > availH;
     if (!overflow && _menuOpen) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && _menuOpen) setState(() => _menuOpen = false);
@@ -471,7 +423,10 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
                       Expanded(
                         child: LayoutBuilder(
                           builder: (context, constraints) {
-                            final longest = _longestStack(layout, fans.down);
+                            final longest = _collapsedLongest(
+                              pileTops,
+                              layout.cardH,
+                            );
                             return ListenableBuilder(
                               listenable: drag,
                               builder: (context, _) {
@@ -487,7 +442,8 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
                                     child: _tableauBoard(
                                       card: card,
                                       layout: layout,
-                                      downFan: fans.down,
+                                      downFan: metrics.fan,
+                                      pileTops: pileTops,
                                       hidden: hidden,
                                     ),
                                   ),

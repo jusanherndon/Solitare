@@ -20,6 +20,7 @@ class InteractivePile extends StatefulWidget {
     this.emptyLabel,
     this.fanOffset = 0,
     this.downFanOffset,
+    this.cardTops,
     required this.onTap,
     required this.onAutoMove,
     required this.onDrop,
@@ -37,6 +38,7 @@ class InteractivePile extends StatefulWidget {
   final String? emptyLabel;
   final double fanOffset;
   final double? downFanOffset;
+  final List<double>? cardTops;
   final void Function(PileRef pile, int? cardIndex) onTap;
   final void Function(PileRef pile, int? cardIndex) onAutoMove;
   final void Function(PileRef onto, PileRef from, int cardIndex) onDrop;
@@ -74,10 +76,16 @@ class _InteractivePileState extends State<InteractivePile> {
   double get _downFan => widget.downFanOffset ?? widget.fanOffset;
 
   double _gapAfter(int index) {
+    final tops = widget.cardTops;
+    if (tops != null && index + 1 < tops.length) {
+      return tops[index + 1] - tops[index];
+    }
     return widget.cards[index].faceUp ? widget.fanOffset : _downFan;
   }
 
   double _cardTop(int index) {
+    final tops = widget.cardTops;
+    if (tops != null && index < tops.length) return tops[index];
     var top = 0.0;
     for (var i = 0; i < index; i++) {
       top += _gapAfter(i);
