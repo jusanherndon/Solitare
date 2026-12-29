@@ -1,4 +1,4 @@
-/// Board sizing — phone fills the screen.
+/// Landscape board sizing — long side holds the Tableau.
 library;
 
 import 'dart:math' as math;
@@ -26,7 +26,6 @@ class BoardMetrics {
   const BoardMetrics({
     required this.width,
     required this.height,
-    required this.landscape,
     required this.uiScale,
     required this.boardMax,
     required this.gap,
@@ -35,6 +34,8 @@ class BoardMetrics {
     required this.cardH,
     required this.topCardW,
     required this.topCardH,
+    required this.stockCardW,
+    required this.stockCardH,
     required this.fan,
     required this.insets,
     required this.touch,
@@ -42,7 +43,6 @@ class BoardMetrics {
 
   final double width;
   final double height;
-  final bool landscape;
   final double uiScale;
   final double boardMax;
   final double gap;
@@ -51,14 +51,17 @@ class BoardMetrics {
   final double cardH;
   final double topCardW;
   final double topCardH;
+  final double stockCardW;
+  final double stockCardH;
   final double fan;
   final Insets insets;
   final bool touch;
 
+  double get topRowH => math.max(topCardH, stockCardH);
+
   BoardMetrics withFan(double fan) => BoardMetrics(
     width: width,
     height: height,
-    landscape: landscape,
     uiScale: uiScale,
     boardMax: boardMax,
     gap: gap,
@@ -67,6 +70,8 @@ class BoardMetrics {
     cardH: cardH,
     topCardW: topCardW,
     topCardH: topCardH,
+    stockCardW: stockCardW,
+    stockCardH: stockCardH,
     fan: fan,
     insets: insets,
     touch: touch,
@@ -83,7 +88,7 @@ BoardMetrics computeBoardMetrics({
   required EdgeInsets padding,
   required double fontScale,
   required bool touch,
-  int columns = 7,
+  int columns = 10,
   int fanSlots = 6,
   double chromeTop = 0,
   double chromeBottom = 0,
@@ -98,10 +103,9 @@ BoardMetrics computeBoardMetrics({
     left: padding.left,
     right: padding.right,
   );
-  final landscape = width > height;
   final short = math.min(width, height);
 
-  final fanRatio = landscape ? (touch ? 0.3 : 0.34) : (touch ? 0.45 : 0.36);
+  final fanRatio = touch ? 0.3 : 0.34;
   final minCard = touch ? 36.0 : 32.0;
   final maxCard = touch
       ? 128.0
@@ -118,7 +122,7 @@ BoardMetrics computeBoardMetrics({
       8 +
       12 +
       10 +
-      (landscape ? 12 : 16) +
+      12 +
       (touch ? 16 : 12);
 
   final availW = math.max(
@@ -138,22 +142,27 @@ BoardMetrics computeBoardMetrics({
     return math.max(readable, (w * cardRatio * fanRatio).roundToDouble());
   }
 
-  double heightFor(double w) {
-    final h = w * cardRatio;
-    return h + h + fanFor(w) * fanSlots;
-  }
-
   var cardW = ((availW - gap * gaps) / columns).floorToDouble();
   cardW = math.min(cardW, maxCard);
-  while (cardW > minCard && heightFor(cardW) > availH) {
+  const minFan = 8.0;
+  const minFanSlots = 4;
+  while (cardW > minCard &&
+      cardW * cardRatio * 0.75 + cardW * cardRatio + minFan * minFanSlots >
+          availH) {
     cardW -= 1;
   }
   cardW = cardW.clamp(minCard, maxCard);
+  cardW = math.max(minCard, (cardW * 0.75).roundToDouble());
 
   final cardH = cardW * cardRatio;
+  final topCardW = cardW * 0.5;
+  final topCardH = cardH * 0.5;
+  final stockCardW = topCardW * 1.5;
+  final stockCardH = topCardH * 1.5;
+  final topRowH = math.max(topCardH, stockCardH);
   final maxFan = fanSlots <= 0
       ? fanFor(cardW)
-      : ((availH - cardH - cardH) / fanSlots).floorToDouble();
+      : ((availH - topRowH - cardH) / fanSlots).floorToDouble();
   final fan = math.max(
     8.0,
     math.min(fanFor(cardW), maxFan > 0 ? maxFan : fanFor(cardW)),
@@ -168,15 +177,16 @@ BoardMetrics computeBoardMetrics({
   return BoardMetrics(
     width: width,
     height: height,
-    landscape: landscape,
     uiScale: uiScale,
     boardMax: boardMax,
     gap: gap,
     pad: pad,
     cardW: cardW,
     cardH: cardH,
-    topCardW: cardW,
-    topCardH: cardH,
+    topCardW: topCardW,
+    topCardH: topCardH,
+    stockCardW: stockCardW,
+    stockCardH: stockCardH,
     fan: fan,
     insets: insets,
     touch: touch,

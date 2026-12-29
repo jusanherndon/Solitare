@@ -7,9 +7,10 @@ import 'package:flutter/widgets.dart';
 
 import '../../klondike/deal.dart';
 import '../../klondike/rules.dart';
-import '../../shared/ui/board_metrics.dart';
 import '../../shared/ui/card_view.dart';
-import '../../shared/ui/table_shell.dart';
+import '../../shared/ui/landscape/board_metrics.dart';
+import '../../shared/ui/landscape/table_shell.dart';
+import '../../shared/ui/landscape/viewport.dart';
 import '../../shared/variant.dart';
 import 'about_copy.dart';
 import 'chrome_nav.dart';
@@ -298,26 +299,37 @@ class _SpiderBoardBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return const LandscapeViewport(child: _SpiderLandscapeBackdrop());
+  }
+}
+
+class _SpiderLandscapeBackdrop extends StatelessWidget {
+  const _SpiderLandscapeBackdrop();
+
+  @override
+  Widget build(BuildContext context) {
     final tableau = _spiderTableau();
     final media = MediaQuery.of(context);
     final metrics = computeBoardMetrics(
       size: media.size,
       padding: media.padding,
       fontScale: media.textScaler.scale(1),
-      touch: coarsePointer(),
+      touch: coarsePointer() || media.size.shortestSide <= 500,
       columns: 10,
-      chromeBottom: tableDockReserve,
+      chromeRight: tableDockReserve,
     );
     final card = CardSize(metrics.cardW, metrics.cardH);
-    final stockStep = math.max(3.0, metrics.cardW * 0.12);
+    final topCard = CardSize(metrics.topCardW, metrics.topCardH);
+    final stockCard = CardSize(metrics.stockCardW, metrics.stockCardH);
+    final stockStep = math.max(3.0, metrics.stockCardW * 0.12);
     return Opacity(
       opacity: 0.68,
       child: Padding(
         padding: EdgeInsets.fromLTRB(
           metrics.pad + metrics.insets.left,
           metrics.insets.top + 8,
-          metrics.pad + metrics.insets.right,
-          metrics.insets.bottom + 12 + tableDockReserve,
+          metrics.pad + metrics.insets.right + tableDockReserve,
+          metrics.insets.bottom + 12,
         ),
         child: Center(
           child: ConstrainedBox(
@@ -328,12 +340,12 @@ class _SpiderBoardBackdrop extends StatelessWidget {
                   children: [
                     for (var i = 0; i < 8; i++) ...[
                       if (i > 0) SizedBox(width: metrics.gap),
-                      CardView(size: card),
+                      CardView(size: topCard),
                     ],
                     const Spacer(),
                     SizedBox(
-                      width: metrics.cardW + stockStep * 4,
-                      height: metrics.cardH,
+                      width: metrics.stockCardW + stockStep * 4,
+                      height: metrics.stockCardH,
                       child: Stack(
                         children: [
                           for (var i = 0; i < 5; i++)
@@ -346,7 +358,7 @@ class _SpiderBoardBackdrop extends StatelessWidget {
                                   rank: 1,
                                   faceUp: false,
                                 ),
-                                size: card,
+                                size: stockCard,
                               ),
                             ),
                         ],
@@ -354,7 +366,7 @@ class _SpiderBoardBackdrop extends StatelessWidget {
                     ),
                   ],
                 ),
-                SizedBox(height: metrics.landscape ? 12 : 16),
+                const SizedBox(height: 12),
                 Expanded(
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,

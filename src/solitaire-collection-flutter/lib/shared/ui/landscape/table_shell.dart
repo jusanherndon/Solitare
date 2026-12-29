@@ -1,42 +1,23 @@
-/// Shared table: metrics, Tableau, dock, drag, Hint ghost, Finish flight.
+/// Landscape table: metrics, Tableau, side dock, drag, and Hint ghost.
 library;
 
 import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
-import '../cards.dart';
-import '../pile_ref.dart';
+import '../../cards.dart';
+import '../../pile_ref.dart';
+import '../card_view.dart';
+import '../drag_overlay.dart';
+import '../interactive_pile.dart';
+import '../table_play.dart';
 import 'board_metrics.dart';
-import 'card_view.dart';
-import 'drag_overlay.dart';
-import 'interactive_pile.dart';
+
+export '../table_play.dart';
 
 const tableDockReserve = 100.0;
 const _dockH = 88.0;
 const _menuReserve = 40.0;
-
-const tableFinishFlight = Duration(milliseconds: 650);
-const tableFastFinishFlight = Duration(milliseconds: 325);
-
-class TableHintPlay {
-  const TableHintPlay({
-    required this.from,
-    required this.cardIndex,
-    required this.onto,
-  });
-
-  final PileRef from;
-  final int cardIndex;
-  final PileRef onto;
-}
-
-class TableFinishPlay {
-  const TableFinishPlay({required this.from, required this.onto});
-
-  final PileRef from;
-  final PileRef onto;
-}
 
 class TableTopRowArgs {
   const TableTopRowArgs({
@@ -78,13 +59,13 @@ Offset defaultTableCardOrigin(
   BoardMetrics metrics,
   HitRegistry hits,
 ) {
-  final base = hits.origin(pile) ?? Offset.zero;
   if (pile.area == 'tableau') {
     final box = hits.size(pile);
     final dx = box == null ? 0.0 : (box.width - metrics.cardW) / 2;
-    return base + Offset(dx, cardIndex * metrics.fan);
+    return hits.toGlobal(pile, Offset(dx, cardIndex * metrics.fan)) ??
+        Offset.zero;
   }
-  return base;
+  return hits.origin(pile) ?? Offset.zero;
 }
 
 class TableShell extends StatefulWidget {
@@ -150,6 +131,7 @@ class TableShell extends StatefulWidget {
 class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
   final hits = HitRegistry();
   final drag = DragController();
+  final _overlayKey = GlobalKey();
   late final AnimationController _ghost;
   late final AnimationController _flight;
   var _menuOpen = false;
@@ -158,6 +140,12 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
       widget.fastFinish ? tableFastFinishFlight : tableFinishFlight;
 
   TableCardOrigin get _origin => widget.cardOrigin ?? defaultTableCardOrigin;
+
+  Offset _overlayLocal(Offset global) {
+    final box = _overlayKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize || !box.attached) return global;
+    return box.globalToLocal(global);
+  }
 
   @override
   void initState() {
@@ -213,13 +201,13 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
     super.dispose();
   }
 
+  double _tableauTop(BoardMetrics metrics) {
+    return metrics.insets.top + 8 + metrics.topRowH + 12.0;
+  }
+
   bool _tableauReachesDock(BoardMetrics metrics, Size size) {
-    final tableauTop =
-        metrics.insets.top +
-        8 +
-        metrics.cardH +
-        (metrics.landscape ? 12.0 : 16.0);
-    final dockTop = size.height - metrics.insets.bottom - 4 - _dockH;
+    final tableauTop = _tableauTop(metrics);
+    final dockTop = size.height - metrics.insets.bottom - 12;
     for (final pile in widget.tableau) {
       final n = pile.length;
       final stackH = metrics.cardH + (n <= 1 ? 0.0 : metrics.fan * (n - 1));
@@ -228,29 +216,56 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
     return false;
   }
 
-  double _fittedFan(
-    BoardMetrics metrics,
-    Size size, {
-    required bool dockHidden,
-  }) {
+  double _fittedFan(BoardMetrics metrics, Size size) {
     var longest = 0;
     for (final pile in widget.tableau) {
       if (pile.length > longest) longest = pile.length;
     }
     if (longest <= 1) return metrics.fan;
-    final tableauTop =
-        metrics.insets.top +
-        8 +
-        metrics.cardH +
-        (metrics.landscape ? 12.0 : 16.0);
-    final bottomReserve =
-        metrics.insets.bottom +
-        12 +
-        (dockHidden ? _menuReserve : tableDockReserve);
-    final avail = size.height - tableauTop - bottomReserve;
+    final bottomReserve = metrics.insets.bottom + 12;
+    final avail = size.height - _tableauTop(metrics) - bottomReserve;
     final fit = (avail - metrics.cardH) / (longest - 1);
     if (fit >= metrics.fan) return metrics.fan;
     return math.max(4.0, fit);
+  }
+
+  Widget _pile({
+    required int index,
+    required CardSize card,
+    required BoardMetrics layout,
+    required Set<String> hidden,
+  }) {
+    return InteractivePile(
+      pile: PileRef.tableau(index),
+      cards: widget.tableau[index],
+      size: card,
+      fanOffset: layout.fan,
+      emptyLabel: ' ',
+      selectedIds: widget.selectedIds,
+      hiddenIds: hidden,
+      hits: hits,
+      drag: drag,
+      expandHitBox: true,
+      onTap: widget.onTap,
+      onAutoMove: widget.onAutoMove,
+      onDrop: widget.onDrop,
+    );
+  }
+
+  Widget _tableauBoard({
+    required CardSize card,
+    required BoardMetrics layout,
+    required Set<String> hidden,
+  }) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < widget.tableau.length; i++)
+          Expanded(
+            child: _pile(index: i, card: card, layout: layout, hidden: hidden),
+          ),
+      ],
+    );
   }
 
   List<PlayingCard> _ghostCards(TableHintPlay play) {
@@ -269,10 +284,11 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
       size: media.size,
       padding: media.padding,
       fontScale: media.textScaler.scale(1),
-      touch: coarsePointer(),
+      touch: coarsePointer() || media.size.shortestSide <= 500,
       columns: widget.columns,
       chromeTop: 0,
-      chromeBottom: tableDockReserve,
+      chromeBottom: 0,
+      chromeRight: tableDockReserve,
     );
     final overflow = _tableauReachesDock(metrics, media.size);
     if (!overflow && _menuOpen) {
@@ -281,11 +297,10 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
       });
     }
     final dockHidden = overflow && !_menuOpen;
-    final fan = overflow
-        ? _fittedFan(metrics, media.size, dockHidden: dockHidden)
-        : metrics.fan;
+    final fan = overflow ? _fittedFan(metrics, media.size) : metrics.fan;
     final layout = fan == metrics.fan ? metrics : metrics.withFan(fan);
     final card = CardSize(layout.cardW, layout.cardH);
+    final topCard = CardSize(layout.topCardW, layout.topCardH);
     final play = widget.ghostPlay;
     final hidden = <String>{...widget.hiddenIds};
     final flightPlay = widget.flightPlay;
@@ -299,15 +314,16 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
       child: ColoredBox(
         color: widget.felt,
         child: Stack(
+          key: _overlayKey,
           children: [
             Padding(
               padding: EdgeInsets.fromLTRB(
                 metrics.pad + metrics.insets.left,
                 metrics.insets.top + 8,
-                metrics.pad + metrics.insets.right,
-                metrics.insets.bottom +
-                    12 +
+                metrics.pad +
+                    metrics.insets.right +
                     (dockHidden ? _menuReserve : tableDockReserve),
+                metrics.insets.bottom + 12,
               ),
               child: Center(
                 child: ConstrainedBox(
@@ -317,7 +333,7 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
                       widget.topRow(
                         TableTopRowArgs(
                           metrics: layout,
-                          card: card,
+                          card: topCard,
                           hits: hits,
                           drag: drag,
                           selectedIds: widget.selectedIds,
@@ -327,30 +343,12 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
                           onDrop: widget.onDrop,
                         ),
                       ),
-                      SizedBox(height: metrics.landscape ? 12 : 16),
+                      const SizedBox(height: 12),
                       Expanded(
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            for (var i = 0; i < widget.tableau.length; i++)
-                              Expanded(
-                                child: InteractivePile(
-                                  pile: PileRef.tableau(i),
-                                  cards: widget.tableau[i],
-                                  size: card,
-                                  fanOffset: layout.fan,
-                                  emptyLabel: ' ',
-                                  selectedIds: widget.selectedIds,
-                                  hiddenIds: hidden,
-                                  hits: hits,
-                                  drag: drag,
-                                  expandHitBox: true,
-                                  onTap: widget.onTap,
-                                  onAutoMove: widget.onAutoMove,
-                                  onDrop: widget.onDrop,
-                                ),
-                              ),
-                          ],
+                        child: _tableauBoard(
+                          card: card,
+                          layout: layout,
+                          hidden: hidden,
                         ),
                       ),
                     ],
@@ -379,11 +377,15 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
                 animation: _ghost,
                 builder: (context, _) {
                   final t = Curves.easeInOut.transform(_ghost.value);
-                  final from = _origin(play.from, play.cardIndex, layout, hits);
+                  final from = _overlayLocal(
+                    _origin(play.from, play.cardIndex, layout, hits),
+                  );
                   final destIdx = play.onto.area == 'tableau'
                       ? widget.cardsOn(play.onto).length
                       : 0;
-                  final to = _origin(play.onto, destIdx, layout, hits);
+                  final to = _overlayLocal(
+                    _origin(play.onto, destIdx, layout, hits),
+                  );
                   final pos = Offset.lerp(from, to, t)!;
                   final cards = _ghostCards(play);
                   return IgnorePointer(
@@ -431,13 +433,12 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
                   final t = Curves.easeInOut.transform(_flight.value);
                   final fromPile = widget.cardsOn(flight.from);
                   if (fromPile.isEmpty) return const SizedBox.shrink();
-                  final from = _origin(
-                    flight.from,
-                    fromPile.length - 1,
-                    layout,
-                    hits,
+                  final from = _overlayLocal(
+                    _origin(flight.from, fromPile.length - 1, layout, hits),
                   );
-                  final to = _origin(flight.onto, 0, layout, hits);
+                  final to = _overlayLocal(
+                    _origin(flight.onto, 0, layout, hits),
+                  );
                   final pos = Offset.lerp(from, to, t)!;
                   return IgnorePointer(
                     child: Stack(
@@ -521,23 +522,22 @@ class _ThumbDock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tiles = [
+      _tile('Hint', onHint, enabled: hintEnabled),
+      const SizedBox(width: 8, height: 8),
+      _tile('Undo', onUndo, enabled: canUndo),
+      const SizedBox(width: 8, height: 8),
+      _tile('New Game', onNewGame),
+      const SizedBox(width: 8, height: 8),
+      _tile('Start', onStart),
+    ];
     return Positioned(
-      left: insets.left + 8,
-      right: insets.right + 8,
-      bottom: insets.bottom + 4,
+      top: insets.top + 8,
+      bottom: insets.bottom + 8,
+      right: insets.right + 4,
       child: SizedBox(
-        height: _dockH,
-        child: Row(
-          children: [
-            _tile('Hint', onHint, enabled: hintEnabled),
-            const SizedBox(width: 8),
-            _tile('Undo', onUndo, enabled: canUndo),
-            const SizedBox(width: 8),
-            _tile('New Game', onNewGame),
-            const SizedBox(width: 8),
-            _tile('Start', onStart),
-          ],
-        ),
+        width: _dockH,
+        child: Column(children: tiles),
       ),
     );
   }

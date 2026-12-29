@@ -2,7 +2,7 @@
 library;
 
 import '../play.dart';
-import 'table_shell.dart';
+import 'table_play.dart';
 
 class TableHintSession {
   HintCursor? cursor;
