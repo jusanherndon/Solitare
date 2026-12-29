@@ -15,11 +15,11 @@ import 'board_metrics.dart';
 
 export '../table_play.dart';
 
-const tableDockReserve = 50.0;
+const tableDockReserve = 100.0;
 const tableTopGap = 2.0;
 const tableTableauGap = 6.0;
 const tableBottomGap = 12.0;
-const _dockH = 42.0;
+const _dockH = 88.0;
 const _menuReserve = 40.0;
 
 class TableTopRowArgs {
@@ -715,22 +715,14 @@ class _ThumbDock extends StatelessWidget {
               border: Border.all(color: const Color(0xFFFFD54F), width: 2),
             ),
             child: Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    softWrap: false,
-                    style: const TextStyle(
-                      color: Color(0xFFFFFFFF),
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      height: 1.15,
-                    ),
-                  ),
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Color(0xFFFFFFFF),
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  height: 1.15,
                 ),
               ),
             ),
