@@ -310,7 +310,7 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
     if (_longestStack(metrics, metrics.fan) <= avail) {
       return (up: metrics.fan, down: metrics.fan);
     }
-    const minDownFan = 4.0;
+    const minDownFan = 2.0;
     final fittedDown = _fitFan(
       lo: minDownFan,
       hi: metrics.fan,
