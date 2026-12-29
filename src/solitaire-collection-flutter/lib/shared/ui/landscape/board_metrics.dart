@@ -83,6 +83,22 @@ bool coarsePointer() {
       defaultTargetPlatform == TargetPlatform.iOS;
 }
 
+/// Visible strip that still shows a face-up card's rank and suit.
+double readableFanFor(double cardW, double cardH) {
+  final pad = math.max(3.0, cardW * 0.05);
+  final inner = math.max(8.0, cardW - pad * 2);
+  final floorScale = math.min(1.0, cardW / 52.0);
+  final cornerRank = math.min(
+    (inner * 0.7).roundToDouble(),
+    math.max(22.0 * floorScale, (cardW * 0.42).roundToDouble()),
+  );
+  final cornerSuit = math.max(
+    11.0 * floorScale,
+    (cornerRank * 0.45).roundToDouble(),
+  );
+  return math.max(8.0, math.min(cardH, pad + cornerRank + cornerSuit + 4));
+}
+
 BoardMetrics computeBoardMetrics({
   required Size size,
   required EdgeInsets padding,

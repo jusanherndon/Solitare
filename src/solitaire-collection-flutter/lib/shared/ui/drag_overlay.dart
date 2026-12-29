@@ -30,6 +30,13 @@ class DragVisual {
 
 class DragController extends ChangeNotifier {
   DragVisual? visual;
+  var holdScroll = false;
+
+  void setHoldScroll(bool next) {
+    if (holdScroll == next) return;
+    holdScroll = next;
+    notifyListeners();
+  }
 
   void setVisual(DragVisual? next) {
     visual = next;

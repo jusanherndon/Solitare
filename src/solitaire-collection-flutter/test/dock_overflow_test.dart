@@ -115,6 +115,13 @@ void main() {
       await tester.pump();
       expect(find.text('Hint'), findsNothing);
 
+      await tester.scrollUntilVisible(
+        find.text('3').last,
+        80,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+
       final from = _lowestCardCenter(tester, '3', '♠');
       final to = _lowestCardCenter(tester, '4', '♠');
       await tester.timedDragFrom(
@@ -132,6 +139,33 @@ void main() {
       expect(drops.last.onto, const spider_rules.PileRef.tableau(1));
     },
   );
+
+  testWidgets('long Spider stacks keep rank and suit readable', (tester) async {
+    await _pumpPhone(
+      tester,
+      SpiderTable(
+        meta: spider.GameMeta(
+          present: spider_board.board(
+            tableau: [
+              [
+                for (var rank = 13; rank >= 1; rank--)
+                  spider_board.c('spades', rank, id: 'run$rank'),
+              ],
+              ...spider_board.emptyTableau().skip(1),
+            ],
+          ),
+          past: const [],
+        ),
+        onAction: (_) {},
+        onStart: () {},
+        onRequestNewGame: () {},
+      ),
+    );
+
+    final ten = tester.getCenter(find.text('10'));
+    final nine = tester.getCenter(find.text('9'));
+    expect((nine - ten).distance, greaterThanOrEqualTo(28));
+  });
 
   testWidgets(
     'Klondike dock auto-hides when a Tableau card sits under it, and that card can move',

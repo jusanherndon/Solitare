@@ -235,7 +235,12 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
     final avail = size.height - _tableauTop(metrics) - bottomReserve;
     final fit = (avail - metrics.cardH) / (longest - 1);
     if (fit >= metrics.fan) return metrics.fan;
-    return math.max(4.0, fit);
+    return math.max(readableFanFor(metrics.cardW, metrics.cardH), fit);
+  }
+
+  double _stackHeight(BoardMetrics layout, int count) {
+    if (count <= 1) return layout.cardH;
+    return layout.cardH + layout.fan * (count - 1);
   }
 
   Widget _pile({
@@ -360,10 +365,35 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
                       ),
                       const SizedBox(height: 12),
                       Expanded(
-                        child: _tableauBoard(
-                          card: card,
-                          layout: layout,
-                          hidden: hidden,
+                        child: LayoutBuilder(
+                          builder: (context, constraints) {
+                            var longest = layout.cardH;
+                            for (final pile in widget.tableau) {
+                              final stackH = _stackHeight(layout, pile.length);
+                              if (stackH > longest) longest = stackH;
+                            }
+                            return ListenableBuilder(
+                              listenable: drag,
+                              builder: (context, _) {
+                                return SingleChildScrollView(
+                                  physics: drag.holdScroll
+                                      ? const NeverScrollableScrollPhysics()
+                                      : const ClampingScrollPhysics(),
+                                  child: SizedBox(
+                                    height: math.max(
+                                      constraints.maxHeight,
+                                      longest,
+                                    ),
+                                    child: _tableauBoard(
+                                      card: card,
+                                      layout: layout,
+                                      hidden: hidden,
+                                    ),
+                                  ),
+                                );
+                              },
+                            );
+                          },
                         ),
                       ),
                     ],

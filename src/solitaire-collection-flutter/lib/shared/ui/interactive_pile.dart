@@ -59,6 +59,7 @@ class _InteractivePileState extends State<InteractivePile> {
   @override
   void dispose() {
     _unbindPointer();
+    widget.drag.setHoldScroll(false);
     widget.hits.register(widget.pile, null);
     super.dispose();
   }
@@ -224,6 +225,7 @@ class _InteractivePileState extends State<InteractivePile> {
     final visual = widget.drag.visual;
     _gesture = null;
     widget.drag.setVisual(null);
+    widget.drag.setHoldScroll(false);
     if (mounted && g?.dragging == true) setState(() {});
     if (g == null) return;
 
@@ -377,6 +379,7 @@ class _InteractivePileState extends State<InteractivePile> {
       onPointerDown: (e) {
         _bindPointer(e.pointer);
         _onDown(e.position, e.localPosition);
+        if (_gesture?.canDrag == true) widget.drag.setHoldScroll(true);
       },
       child: child,
     );
