@@ -338,7 +338,8 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
                         ? (dockHidden ? _menuReserve : tableDockReserve)
                         : 0),
               ),
-              child: Center(
+              child: Align(
+                alignment: const Alignment(-0.5, 0),
                 child: ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: metrics.boardMax),
                   child: Column(
