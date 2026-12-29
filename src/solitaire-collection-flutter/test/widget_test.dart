@@ -107,6 +107,10 @@ void main() {
   testWidgets('Spider New Game deals onto the table with chrome', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await pumpApp(tester);
     await tester.tap(find.byKey(const ValueKey('collection-page-1')));
     await tester.pumpAndSettle();
@@ -116,6 +120,38 @@ void main() {
     expect(find.text('Hint'), findsOneWidget);
     expect(find.text('Start'), findsOneWidget);
     expect(find.text('Winning deal'), findsNothing);
+    expect(
+      tester.getCenter(find.text('Hint')).dx,
+      greaterThan(tester.getCenter(find.text('Start')).dx),
+    );
+  });
+
+  testWidgets('Left-handed Settings puts Spider Hint on the left', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await pumpApp(tester);
+    await tester.tap(find.byKey(const ValueKey('collection-page-1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Settings'));
+    await tester.pump();
+    await tester.tap(find.text('Left-handed'));
+    await tester.pump();
+    await tester.tap(find.text('Start'));
+    await tester.pump();
+    await tester.tap(find.text('New Game'));
+    await tester.pump();
+    expect(
+      tester.getCenter(find.text('Hint')).dx,
+      lessThan(tester.view.physicalSize.width / 2),
+    );
+    expect(
+      tester.getCenter(find.text('Hint')).dx,
+      lessThan(tester.getCenter(find.text('Start')).dx),
+    );
   });
 
   testWidgets('Spider Start keeps the Game; Resume returns', (tester) async {
@@ -260,7 +296,7 @@ void main() {
     expect(find.text('Fast Finish'), findsOneWidget);
     expect(find.text('Debug'), findsOneWidget);
     expect(find.text('Draw three'), findsNothing);
-    expect(find.text('Left-handed'), findsNothing);
+    expect(find.text('Left-handed'), findsOneWidget);
     expect(find.text('Waste on left'), findsNothing);
     expect(find.text('Suit order'), findsNothing);
     await tester.tap(find.text('Start'));

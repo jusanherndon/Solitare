@@ -89,6 +89,7 @@ class TableShell extends StatefulWidget {
     this.playEnabled = true,
     this.finishing = false,
     this.fastFinish = false,
+    this.leftHanded = false,
     this.hiddenIds = const {},
     this.ghostPlay,
     this.flightPlay,
@@ -110,6 +111,7 @@ class TableShell extends StatefulWidget {
   final bool playEnabled;
   final bool finishing;
   final bool fastFinish;
+  final bool leftHanded;
   final TableHintPlay? ghostPlay;
   final TableFinishPlay? flightPlay;
   final String? debugText;
@@ -207,7 +209,11 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
 
   bool _tableauReachesDock(BoardMetrics metrics, Size size) {
     final tableauTop = _tableauTop(metrics);
-    final dockTop = size.height - metrics.insets.bottom - 12;
+    final dockTop =
+        size.height -
+        metrics.insets.bottom -
+        12 -
+        (widget.leftHanded ? tableDockReserve : 0);
     for (final pile in widget.tableau) {
       final n = pile.length;
       final stackH = metrics.cardH + (n <= 1 ? 0.0 : metrics.fan * (n - 1));
@@ -222,7 +228,8 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
       if (pile.length > longest) longest = pile.length;
     }
     if (longest <= 1) return metrics.fan;
-    final bottomReserve = metrics.insets.bottom + 12;
+    final bottomReserve =
+        metrics.insets.bottom + 12 + (widget.leftHanded ? tableDockReserve : 0);
     final avail = size.height - _tableauTop(metrics) - bottomReserve;
     final fit = (avail - metrics.cardH) / (longest - 1);
     if (fit >= metrics.fan) return metrics.fan;
@@ -287,8 +294,8 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
       touch: coarsePointer() || media.size.shortestSide <= 500,
       columns: widget.columns,
       chromeTop: 0,
-      chromeBottom: 0,
-      chromeRight: tableDockReserve,
+      chromeBottom: widget.leftHanded ? tableDockReserve : 0,
+      chromeRight: widget.leftHanded ? 0 : tableDockReserve,
     );
     final overflow = _tableauReachesDock(metrics, media.size);
     if (!overflow && _menuOpen) {
@@ -322,8 +329,14 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
                 metrics.insets.top + 8,
                 metrics.pad +
                     metrics.insets.right +
-                    (dockHidden ? _menuReserve : tableDockReserve),
-                metrics.insets.bottom + 12,
+                    (widget.leftHanded
+                        ? 0
+                        : (dockHidden ? _menuReserve : tableDockReserve)),
+                metrics.insets.bottom +
+                    12 +
+                    (widget.leftHanded
+                        ? (dockHidden ? _menuReserve : tableDockReserve)
+                        : 0),
               ),
               child: Center(
                 child: ConstrainedBox(
@@ -359,6 +372,7 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
             if (!dockHidden)
               _ThumbDock(
                 insets: media.padding,
+                leftHanded: widget.leftHanded,
                 canUndo: widget.canUndo,
                 hintEnabled: widget.hintEnabled,
                 onHint: widget.onHint,
@@ -504,6 +518,7 @@ class _MenuChip extends StatelessWidget {
 class _ThumbDock extends StatelessWidget {
   const _ThumbDock({
     required this.insets,
+    required this.leftHanded,
     required this.canUndo,
     required this.hintEnabled,
     required this.onHint,
@@ -513,6 +528,7 @@ class _ThumbDock extends StatelessWidget {
   });
 
   final EdgeInsets insets;
+  final bool leftHanded;
   final bool canUndo;
   final bool hintEnabled;
   final VoidCallback onHint;
@@ -531,6 +547,17 @@ class _ThumbDock extends StatelessWidget {
       const SizedBox(width: 8, height: 8),
       _tile('Start', onStart),
     ];
+    if (leftHanded) {
+      return Positioned(
+        left: insets.left + 8,
+        right: insets.right + 8,
+        bottom: insets.bottom + 4,
+        child: SizedBox(
+          height: _dockH,
+          child: Row(children: tiles),
+        ),
+      );
+    }
     return Positioned(
       top: insets.top + 8,
       bottom: insets.bottom + 8,

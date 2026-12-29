@@ -53,7 +53,7 @@ The Spider page on the Collection screen, for starting a Spider Game.
 _Avoid_: Start screen, home screen, home, menu, title screen
 
 **Settings**:
-The screen reached from a Variant start that holds options for the next deal. Shared options are Fast Finish and Debug. Klondike adds Draw-three, Left-handed, Waste on left, and Suit order. Spider adds 1-suit, 2-suit, and 4-suit. Not on the table.
+The screen reached from a Variant start that holds options for the next deal. Shared options are Fast Finish, Left-handed, and Debug. Left-handed puts Hint, Undo, New Game, and Start on the left of the screen; Klondike Left-handed also puts Stock and Waste on the left. Klondike adds Draw-three, Waste on left, and Suit order. Spider adds 1-suit, 2-suit, and 4-suit. Not on the table.
 _Avoid_: options, preferences, settings menu
 
 **Draw-one**:

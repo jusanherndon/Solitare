@@ -133,7 +133,7 @@ class _SpiderStartPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return _StartPage(
       felt: spiderFelt,
-      backdrop: const _SpiderBoardBackdrop(),
+      backdrop: _SpiderBoardBackdrop(leftHanded: nav.leftHanded),
       pageLabel: '2 / 2',
       title: spiderStartTitle,
       page: page,
@@ -295,16 +295,22 @@ class _KlondikeBoardBackdrop extends StatelessWidget {
 }
 
 class _SpiderBoardBackdrop extends StatelessWidget {
-  const _SpiderBoardBackdrop();
+  const _SpiderBoardBackdrop({required this.leftHanded});
+
+  final bool leftHanded;
 
   @override
   Widget build(BuildContext context) {
-    return const LandscapeViewport(child: _SpiderLandscapeBackdrop());
+    return LandscapeViewport(
+      child: _SpiderLandscapeBackdrop(leftHanded: leftHanded),
+    );
   }
 }
 
 class _SpiderLandscapeBackdrop extends StatelessWidget {
-  const _SpiderLandscapeBackdrop();
+  const _SpiderLandscapeBackdrop({required this.leftHanded});
+
+  final bool leftHanded;
 
   @override
   Widget build(BuildContext context) {
@@ -316,7 +322,8 @@ class _SpiderLandscapeBackdrop extends StatelessWidget {
       fontScale: media.textScaler.scale(1),
       touch: coarsePointer() || media.size.shortestSide <= 500,
       columns: 10,
-      chromeRight: tableDockReserve,
+      chromeBottom: leftHanded ? tableDockReserve : 0,
+      chromeRight: leftHanded ? 0 : tableDockReserve,
     );
     final card = CardSize(metrics.cardW, metrics.cardH);
     final topCard = CardSize(metrics.topCardW, metrics.topCardH);
@@ -328,8 +335,10 @@ class _SpiderLandscapeBackdrop extends StatelessWidget {
         padding: EdgeInsets.fromLTRB(
           metrics.pad + metrics.insets.left,
           metrics.insets.top + 8,
-          metrics.pad + metrics.insets.right + tableDockReserve,
-          metrics.insets.bottom + 12,
+          metrics.pad +
+              metrics.insets.right +
+              (leftHanded ? 0 : tableDockReserve),
+          metrics.insets.bottom + 12 + (leftHanded ? tableDockReserve : 0),
         ),
         child: Center(
           child: ConstrainedBox(

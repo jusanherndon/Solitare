@@ -670,6 +670,7 @@ class _CollectionSessionState extends State<CollectionSession> {
                   SpiderTable(
                     meta: spiderTable,
                     playEnabled: _screen == _Screen.table,
+                    leftHanded: _leftHanded,
                     debug: _debug,
                     onAction: _onSpiderAction,
                     onStart: () {

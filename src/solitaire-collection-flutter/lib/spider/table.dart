@@ -24,6 +24,7 @@ class SpiderTable extends StatefulWidget {
     required this.onStart,
     required this.onRequestNewGame,
     this.playEnabled = true,
+    this.leftHanded = false,
     this.debug = false,
   });
 
@@ -32,6 +33,7 @@ class SpiderTable extends StatefulWidget {
   final VoidCallback onStart;
   final VoidCallback onRequestNewGame;
   final bool playEnabled;
+  final bool leftHanded;
   final bool debug;
 
   @override
@@ -101,6 +103,7 @@ class SpiderTableState extends State<SpiderTable> {
         canUndo: widget.meta.past.isNotEmpty,
         hintEnabled: !hintEmpty,
         playEnabled: widget.playEnabled,
+        leftHanded: widget.leftHanded,
         ghostPlay: _hint.ghostPlay,
         debugText: debugText,
         onHint: _onHint,
