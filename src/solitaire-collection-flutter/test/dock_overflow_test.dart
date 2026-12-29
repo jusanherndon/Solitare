@@ -4,6 +4,7 @@ import 'package:solitaire_collection/klondike/history.dart' as klondike;
 import 'package:solitaire_collection/klondike/reducer.dart' as klondike_reducer;
 import 'package:solitaire_collection/klondike/rules.dart' as klondike_rules;
 import 'package:solitaire_collection/klondike/table.dart';
+import 'package:solitaire_collection/shared/ui/card_view.dart';
 import 'package:solitaire_collection/spider/history.dart' as spider;
 import 'package:solitaire_collection/spider/reducer.dart' as spider_reducer;
 import 'package:solitaire_collection/spider/rules.dart' as spider_rules;
@@ -166,6 +167,55 @@ void main() {
     final nine = tester.getCenter(find.text('9'));
     expect((nine - ten).distance, greaterThanOrEqualTo(28));
   });
+
+  testWidgets(
+    'overflowing Spider piles pack face-down cards tighter than face-up cards',
+    (tester) async {
+      await _pumpPhone(
+        tester,
+        SpiderTable(
+          meta: spider.GameMeta(
+            present: spider_board.board(
+              tableau: [
+                [
+                  for (var i = 0; i < 20; i++)
+                    spider_board.c('spades', 13, faceUp: false, id: 'down$i'),
+                  spider_board.c('spades', 9, id: 'up9'),
+                  spider_board.c('spades', 8, id: 'up8'),
+                  spider_board.c('spades', 7, id: 'up7'),
+                ],
+                ...spider_board.emptyTableau().skip(1),
+              ],
+            ),
+            past: const [],
+          ),
+          onAction: (_) {},
+          onStart: () {},
+          onRequestNewGame: () {},
+        ),
+      );
+
+      final eight = tester.getCenter(find.text('8'));
+      final seven = tester.getCenter(find.text('7'));
+      final faceUpGap = (seven - eight).distance;
+      expect(faceUpGap, greaterThanOrEqualTo(28));
+
+      final downTops = <Offset>[];
+      for (final element in find.byType(CardView).evaluate()) {
+        final view = element.widget as CardView;
+        if (view.card == null || view.card!.faceUp) continue;
+        downTops.add(tester.getTopLeft(find.byWidget(view)));
+      }
+      expect(downTops.length, greaterThanOrEqualTo(2));
+      downTops.sort((a, b) {
+        final spreadX =
+            (downTops.last.dx - downTops.first.dx).abs() >=
+            (downTops.last.dy - downTops.first.dy).abs();
+        return spreadX ? a.dx.compareTo(b.dx) : a.dy.compareTo(b.dy);
+      });
+      expect((downTops[1] - downTops[0]).distance, lessThan(faceUpGap));
+    },
+  );
 
   testWidgets(
     'Klondike dock auto-hides when a Tableau card sits under it, and that card can move',

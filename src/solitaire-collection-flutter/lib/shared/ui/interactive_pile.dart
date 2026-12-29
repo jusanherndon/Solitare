@@ -19,6 +19,7 @@ class InteractivePile extends StatefulWidget {
     required this.size,
     this.emptyLabel,
     this.fanOffset = 0,
+    this.downFanOffset,
     required this.onTap,
     required this.onAutoMove,
     required this.onDrop,
@@ -35,6 +36,7 @@ class InteractivePile extends StatefulWidget {
   final CardSize size;
   final String? emptyLabel;
   final double fanOffset;
+  final double? downFanOffset;
   final void Function(PileRef pile, int? cardIndex) onTap;
   final void Function(PileRef pile, int? cardIndex) onAutoMove;
   final void Function(PileRef onto, PileRef from, int cardIndex) onDrop;
@@ -69,13 +71,30 @@ class _InteractivePileState extends State<InteractivePile> {
     widget.hits.register(widget.pile, box);
   }
 
+  double get _downFan => widget.downFanOffset ?? widget.fanOffset;
+
+  double _gapAfter(int index) {
+    return widget.cards[index].faceUp ? widget.fanOffset : _downFan;
+  }
+
+  double _cardTop(int index) {
+    var top = 0.0;
+    for (var i = 0; i < index; i++) {
+      top += _gapAfter(i);
+    }
+    return top;
+  }
+
   int _pickIndex(double localY) {
     final cards = widget.cards;
     if (cards.isEmpty) return 0;
     if (widget.wasteFan) return cards.length - 1;
     final fan = widget.fanOffset;
     if (fan <= 0) return cards.length - 1;
-    var idx = (localY / fan).floor().clamp(0, cards.length - 1);
+    var idx = 0;
+    for (var i = 0; i < cards.length; i++) {
+      if (localY >= _cardTop(i)) idx = i;
+    }
     while (idx < cards.length - 1 && !cards[idx].faceUp) {
       idx++;
     }
@@ -143,8 +162,11 @@ class _InteractivePileState extends State<InteractivePile> {
     final fan = widget.fanOffset;
     final cards = widget.cards;
     if (fan > 0) {
-      return (widget.size.height + fan * (cards.isEmpty ? 0 : cards.length - 1))
-          .clamp(widget.size.height, double.infinity);
+      if (cards.isEmpty) return widget.size.height;
+      return (_cardTop(cards.length - 1) + widget.size.height).clamp(
+        widget.size.height,
+        double.infinity,
+      );
     }
     return widget.size.height;
   }
@@ -203,7 +225,7 @@ class _InteractivePileState extends State<InteractivePile> {
           : Offset.zero;
       final localCard =
           _topOrigin(localPile) +
-          Offset(0, widget.fanOffset > 0 ? g.cardIndex * widget.fanOffset : 0);
+          Offset(0, widget.fanOffset > 0 ? _cardTop(g.cardIndex) : 0);
       widget.drag.setVisual(
         DragVisual(
           cards: lifted,
@@ -245,7 +267,7 @@ class _InteractivePileState extends State<InteractivePile> {
               : Offset.zero;
           final localCard =
               _topOrigin(localPile) +
-              Offset(0, fan > 0 ? g.cardIndex * fan : 0);
+              Offset(0, fan > 0 ? _cardTop(g.cardIndex) : 0);
           cardRect = globalAabb(box, localCard & localSize).shift(
             (visual.origin + visual.delta) - box.localToGlobal(localCard),
           );
@@ -300,7 +322,7 @@ class _InteractivePileState extends State<InteractivePile> {
                 else
                   for (var i = 0; i < cards.length; i++)
                     Positioned(
-                      top: i * fan,
+                      top: _cardTop(i),
                       left: 0,
                       child: Opacity(
                         opacity:

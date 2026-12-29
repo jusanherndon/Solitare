@@ -143,7 +143,25 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
   Duration get _finishFlight =>
       widget.fastFinish ? tableFastFinishFlight : tableFinishFlight;
 
-  TableCardOrigin get _origin => widget.cardOrigin ?? defaultTableCardOrigin;
+  var _downFan = 0.0;
+
+  TableCardOrigin get _origin => widget.cardOrigin ?? _mixedCardOrigin;
+
+  Offset _mixedCardOrigin(
+    PileRef pile,
+    int cardIndex,
+    BoardMetrics metrics,
+    HitRegistry hits,
+  ) {
+    if (pile.area == 'tableau') {
+      final box = hits.size(pile);
+      final dx = box == null ? 0.0 : (box.width - metrics.cardW) / 2;
+      final cards = widget.cardsOn(pile);
+      final top = _cardTop(cards, cardIndex, metrics.fan, _downFan);
+      return hits.toGlobal(pile, Offset(dx, top)) ?? Offset.zero;
+    }
+    return hits.origin(pile) ?? Offset.zero;
+  }
 
   Offset _overlayLocal(Offset global) {
     final box = _overlayKey.currentContext?.findRenderObject() as RenderBox?;
@@ -209,44 +227,113 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
     return metrics.insets.top + tableTopGap + metrics.topRowH + 12.0;
   }
 
-  bool _tableauReachesDock(BoardMetrics metrics, Size size) {
-    final tableauTop = _tableauTop(metrics);
-    final dockTop =
-        size.height -
+  double _dockTop(BoardMetrics metrics, Size size) {
+    return size.height -
         metrics.insets.bottom -
         12 -
         (widget.leftHanded ? tableDockReserve : 0);
+  }
+
+  double _availHeight(BoardMetrics metrics, Size size) {
+    final bottomReserve =
+        metrics.insets.bottom + 12 + (widget.leftHanded ? tableDockReserve : 0);
+    return size.height - _tableauTop(metrics) - bottomReserve;
+  }
+
+  double _cardTop(
+    List<PlayingCard> pile,
+    int index,
+    double upFan,
+    double downFan,
+  ) {
+    var top = 0.0;
+    for (var i = 0; i < index && i < pile.length; i++) {
+      top += pile[i].faceUp ? upFan : downFan;
+    }
+    return top;
+  }
+
+  double _stackHeight(
+    List<PlayingCard> pile,
+    BoardMetrics layout,
+    double downFan,
+  ) {
+    if (pile.isEmpty) return layout.cardH;
+    return _cardTop(pile, pile.length - 1, layout.fan, downFan) + layout.cardH;
+  }
+
+  double _longestStack(BoardMetrics layout, double downFan) {
+    var longest = layout.cardH;
     for (final pile in widget.tableau) {
-      final n = pile.length;
-      final stackH = metrics.cardH + (n <= 1 ? 0.0 : metrics.fan * (n - 1));
-      if (tableauTop + stackH > dockTop) return true;
+      final stackH = _stackHeight(pile, layout, downFan);
+      if (stackH > longest) longest = stackH;
+    }
+    return longest;
+  }
+
+  bool _tableauReachesDock(BoardMetrics metrics, Size size, {double? downFan}) {
+    final tableauTop = _tableauTop(metrics);
+    final dockTop = _dockTop(metrics, size);
+    final packed = downFan ?? metrics.fan;
+    for (final pile in widget.tableau) {
+      if (tableauTop + _stackHeight(pile, metrics, packed) > dockTop) {
+        return true;
+      }
     }
     return false;
   }
 
-  double _fittedFan(BoardMetrics metrics, Size size) {
-    var longest = 0;
-    for (final pile in widget.tableau) {
-      if (pile.length > longest) longest = pile.length;
+  double _fitFan({
+    required double lo,
+    required double hi,
+    required double avail,
+    required double Function(double fan) heightAt,
+  }) {
+    if (heightAt(hi) <= avail) return hi;
+    if (heightAt(lo) > avail) return lo;
+    var low = lo;
+    var high = hi;
+    for (var i = 0; i < 20; i++) {
+      final mid = (low + high) / 2;
+      if (heightAt(mid) <= avail) {
+        low = mid;
+      } else {
+        high = mid;
+      }
     }
-    if (longest <= 1) return metrics.fan;
-    final bottomReserve =
-        metrics.insets.bottom + 12 + (widget.leftHanded ? tableDockReserve : 0);
-    final avail = size.height - _tableauTop(metrics) - bottomReserve;
-    final fit = (avail - metrics.cardH) / (longest - 1);
-    if (fit >= metrics.fan) return metrics.fan;
-    return math.max(readableFanFor(metrics.cardW, metrics.cardH), fit);
+    return low;
   }
 
-  double _stackHeight(BoardMetrics layout, int count) {
-    if (count <= 1) return layout.cardH;
-    return layout.cardH + layout.fan * (count - 1);
+  ({double up, double down}) _fittedFans(BoardMetrics metrics, Size size) {
+    final avail = _availHeight(metrics, size);
+    if (_longestStack(metrics, metrics.fan) <= avail) {
+      return (up: metrics.fan, down: metrics.fan);
+    }
+    const minDownFan = 4.0;
+    final fittedDown = _fitFan(
+      lo: minDownFan,
+      hi: metrics.fan,
+      avail: avail,
+      heightAt: (down) => _longestStack(metrics, down),
+    );
+    if (_longestStack(metrics, fittedDown) <= avail) {
+      return (up: metrics.fan, down: fittedDown);
+    }
+    final readable = readableFanFor(metrics.cardW, metrics.cardH);
+    final fittedUp = _fitFan(
+      lo: readable,
+      hi: metrics.fan,
+      avail: avail,
+      heightAt: (up) => _longestStack(metrics.withFan(up), minDownFan),
+    );
+    return (up: fittedUp, down: minDownFan);
   }
 
   Widget _pile({
     required int index,
     required CardSize card,
     required BoardMetrics layout,
+    required double downFan,
     required Set<String> hidden,
   }) {
     return InteractivePile(
@@ -254,6 +341,7 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
       cards: widget.tableau[index],
       size: card,
       fanOffset: layout.fan,
+      downFanOffset: downFan,
       emptyLabel: ' ',
       selectedIds: widget.selectedIds,
       hiddenIds: hidden,
@@ -269,6 +357,7 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
   Widget _tableauBoard({
     required CardSize card,
     required BoardMetrics layout,
+    required double downFan,
     required Set<String> hidden,
   }) {
     return Row(
@@ -276,7 +365,13 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
       children: [
         for (var i = 0; i < widget.tableau.length; i++)
           Expanded(
-            child: _pile(index: i, card: card, layout: layout, hidden: hidden),
+            child: _pile(
+              index: i,
+              card: card,
+              layout: layout,
+              downFan: downFan,
+              hidden: hidden,
+            ),
           ),
       ],
     );
@@ -304,15 +399,23 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
       chromeBottom: widget.leftHanded ? tableDockReserve : 0,
       chromeRight: widget.leftHanded ? 0 : tableDockReserve,
     );
-    final overflow = _tableauReachesDock(metrics, media.size);
+    final needsFit = _tableauReachesDock(metrics, media.size);
+    final fans = needsFit
+        ? _fittedFans(metrics, media.size)
+        : (up: metrics.fan, down: metrics.fan);
+    final layout = fans.up == metrics.fan ? metrics : metrics.withFan(fans.up);
+    _downFan = fans.down;
+    final overflow = _tableauReachesDock(
+      layout,
+      media.size,
+      downFan: fans.down,
+    );
     if (!overflow && _menuOpen) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && _menuOpen) setState(() => _menuOpen = false);
       });
     }
     final dockHidden = overflow && !_menuOpen;
-    final fan = overflow ? _fittedFan(metrics, media.size) : metrics.fan;
-    final layout = fan == metrics.fan ? metrics : metrics.withFan(fan);
     final card = CardSize(layout.cardW, layout.cardH);
     final topCard = CardSize(layout.topCardW, layout.topCardH);
     final play = widget.ghostPlay;
@@ -367,11 +470,7 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
                       Expanded(
                         child: LayoutBuilder(
                           builder: (context, constraints) {
-                            var longest = layout.cardH;
-                            for (final pile in widget.tableau) {
-                              final stackH = _stackHeight(layout, pile.length);
-                              if (stackH > longest) longest = stackH;
-                            }
+                            final longest = _longestStack(layout, fans.down);
                             return ListenableBuilder(
                               listenable: drag,
                               builder: (context, _) {
@@ -387,6 +486,7 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
                                     child: _tableauBoard(
                                       card: card,
                                       layout: layout,
+                                      downFan: fans.down,
                                       hidden: hidden,
                                     ),
                                   ),
