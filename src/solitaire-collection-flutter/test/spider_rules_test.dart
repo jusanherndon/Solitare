@@ -59,6 +59,43 @@ void main() {
     expect(tableauRunIsLegal(mixed, 1), isTrue);
   });
 
+  test(
+    'A grab at the top of a mixed face-up stack plays the same-suit suffix',
+    () {
+      final pile = [
+        c('spades', 4, faceUp: false),
+        c('hearts', 13),
+        c('spades', 9),
+        c('spades', 8),
+      ];
+      expect(tableauMoveIndex(pile, 1), 2);
+      expect(tableauMoveIndex(pile, 0), 2);
+      expect(tableauMoveIndex(pile, 2), 2);
+      expect(tableauMoveIndex(pile, 3), 3);
+    },
+  );
+
+  test(
+    'Dropping from the top of a mixed stack moves only the legal suffix',
+    () {
+      final state = board(
+        tableau: [
+          [
+            c('spades', 4, faceUp: false, id: 'down'),
+            c('hearts', 13, id: 'kh'),
+            c('spades', 9, id: '9s'),
+            c('spades', 8, id: '8s'),
+          ],
+          [c('spades', 10, id: '10s')],
+          ...emptyTableau().skip(2),
+        ],
+      );
+      final next = applyDrop(state, PileRef.tableau(1), PileRef.tableau(0), 1);
+      expect(next.tableau[0].map((card) => card.id), ['down', 'kh']);
+      expect(next.tableau[1].map((card) => card.rank), [10, 9, 8]);
+    },
+  );
+
   test('A legal drop moves the run and flips the exposed card', () {
     final state = board(
       tableau: [

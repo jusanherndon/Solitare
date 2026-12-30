@@ -103,6 +103,14 @@ class _InteractivePileState extends State<InteractivePile> {
     return cards.length - 1;
   }
 
+  int _firstFaceUpIndex() {
+    final cards = widget.cards;
+    for (var i = 0; i < cards.length; i++) {
+      if (cards[i].faceUp) return i;
+    }
+    return cards.isEmpty ? 0 : cards.length - 1;
+  }
+
   int _pickIndex(double localY) {
     final cards = widget.cards;
     if (cards.isEmpty) return 0;
@@ -111,7 +119,7 @@ class _InteractivePileState extends State<InteractivePile> {
     if (fan <= 0) return cards.length - 1;
     final tailStart = _readableTailStart();
     if (tailStart > 0 && localY < _cardTop(tailStart)) {
-      if (cards.first.faceUp) return 0;
+      return _firstFaceUpIndex();
     }
     var idx = 0;
     for (var i = 0; i < cards.length; i++) {

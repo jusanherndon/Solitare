@@ -304,6 +304,148 @@ void main() {
     },
   );
 
+  testWidgets('touching a packed Spider card grabs the whole face-up stack', (
+    tester,
+  ) async {
+    final actions = <spider.MetaAction>[];
+    await _pumpPhone(
+      tester,
+      SpiderTable(
+        meta: spider.GameMeta(
+          present: spider_board.board(
+            tableau: [
+              [
+                for (var i = 0; i < 8; i++)
+                  spider_board.c('spades', 13, faceUp: false, id: 'down$i'),
+                for (var rank = 13; rank >= 1; rank--)
+                  spider_board.c('spades', rank, id: 'run$rank'),
+              ],
+              ...spider_board.emptyTableau().skip(1),
+            ],
+          ),
+          past: const [],
+        ),
+        onAction: actions.add,
+        onStart: () {},
+        onRequestNewGame: () {},
+      ),
+    );
+
+    final king = tester.getCenter(find.text('K'));
+    final queen = tester.getCenter(find.text('Q'));
+    expect((queen - king).distance, lessThan(28));
+    final empties = find.byWidgetPredicate(
+      (widget) => widget is CardView && widget.emptyLabel == ' ',
+    );
+    final empty = tester.getCenter(empties.first);
+    await tester.timedDragFrom(
+      queen,
+      empty - queen,
+      const Duration(milliseconds: 300),
+    );
+    await tester.pump();
+    final drops = actions
+        .whereType<spider.GameMetaAction>()
+        .map((a) => a.action)
+        .whereType<spider_reducer.DropAction>()
+        .toList();
+    expect(drops, isNotEmpty, reason: 'the packed Queen could not be dragged');
+    expect(drops.last.cardIndex, 8);
+    expect(drops.last.onto, const spider_rules.PileRef.tableau(1));
+  });
+
+  testWidgets(
+    'dragging a mixed packed Spider stack moves only the legal suffix',
+    (tester) async {
+      final actions = <spider.MetaAction>[];
+      await _pumpPhone(
+        tester,
+        SpiderTable(
+          meta: spider.GameMeta(
+            present: spider_board.board(
+              tableau: [
+                [
+                  for (var i = 0; i < 8; i++)
+                    spider_board.c('spades', 13, faceUp: false, id: 'down$i'),
+                  spider_board.c('hearts', 13, id: 'kh'),
+                  for (var rank = 9; rank >= 1; rank--)
+                    spider_board.c('spades', rank, id: 'up$rank'),
+                ],
+                [spider_board.c('spades', 10, id: '10s')],
+                ...spider_board.emptyTableau().skip(2),
+              ],
+            ),
+            past: const [],
+          ),
+          onAction: actions.add,
+          onStart: () {},
+          onRequestNewGame: () {},
+        ),
+      );
+
+      final king = tester.getCenter(find.text('K').first);
+      final dest = tester.getCenter(find.text('10'));
+      await tester.timedDragFrom(
+        king,
+        dest - king,
+        const Duration(milliseconds: 300),
+      );
+      await tester.pump();
+      final drops = actions
+          .whereType<spider.GameMetaAction>()
+          .map((a) => a.action)
+          .whereType<spider_reducer.DropAction>()
+          .toList();
+      expect(drops, isNotEmpty);
+      expect(drops.last.cardIndex, 9);
+      expect(drops.last.onto, const spider_rules.PileRef.tableau(1));
+    },
+  );
+
+  testWidgets(
+    'double-tap on a mixed packed Spider stack auto-moves the legal suffix',
+    (tester) async {
+      final actions = <spider.MetaAction>[];
+      await _pumpPhone(
+        tester,
+        SpiderTable(
+          meta: spider.GameMeta(
+            present: spider_board.board(
+              tableau: [
+                [
+                  for (var i = 0; i < 8; i++)
+                    spider_board.c('spades', 13, faceUp: false, id: 'down$i'),
+                  spider_board.c('hearts', 13, id: 'kh'),
+                  for (var rank = 9; rank >= 1; rank--)
+                    spider_board.c('spades', rank, id: 'up$rank'),
+                ],
+                [spider_board.c('spades', 10, id: '10s')],
+                ...spider_board.emptyTableau().skip(2),
+              ],
+            ),
+            past: const [],
+          ),
+          onAction: actions.add,
+          onStart: () {},
+          onRequestNewGame: () {},
+        ),
+      );
+
+      final king = tester.getCenter(find.text('K').first);
+      await tester.tapAt(king);
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tapAt(king);
+      await tester.pump();
+      final autos = actions
+          .whereType<spider.GameMetaAction>()
+          .map((a) => a.action)
+          .whereType<spider_reducer.AutoMoveAction>()
+          .toList();
+      expect(autos, isNotEmpty);
+      expect(autos.last.cardIndex, 9);
+    },
+  );
+
   testWidgets(
     'overflowing Spider piles pack face-down cards tighter than face-up cards',
     (tester) async {

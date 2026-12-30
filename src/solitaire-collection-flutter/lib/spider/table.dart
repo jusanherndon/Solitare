@@ -73,6 +73,11 @@ class SpiderTableState extends State<SpiderTable> {
     widget.onAction(GameMetaAction(action));
   }
 
+  int? _moveIndex(PileRef pile, int? cardIndex) {
+    if (cardIndex == null || pile.area != PileArea.tableau) return cardIndex;
+    return tableauMoveIndex(getPile(_state, pile), cardIndex);
+  }
+
   void _onHint() {
     setState(() => _hint.onHint(() => hintCycle(_state)));
   }
@@ -119,10 +124,12 @@ class SpiderTableState extends State<SpiderTable> {
           setState(() => _cancelGhost());
           widget.onStart();
         },
-        onTap: (pile, i) => _dispatch(TapAction(pile, i)),
-        onAutoMove: (pile, i) => _dispatch(AutoMoveAction(pile, i)),
-        onDrop: (onto, from, i) =>
-            _dispatch(DropAction(onto, from: from, cardIndex: i)),
+        onTap: (pile, i) => _dispatch(TapAction(pile, _moveIndex(pile, i))),
+        onAutoMove: (pile, i) =>
+            _dispatch(AutoMoveAction(pile, _moveIndex(pile, i))),
+        onDrop: (onto, from, i) => _dispatch(
+          DropAction(onto, from: from, cardIndex: _moveIndex(from, i)),
+        ),
         onGhostComplete: _onGhostComplete,
         topRow: (args) => _TopRow(
           state: _state,
