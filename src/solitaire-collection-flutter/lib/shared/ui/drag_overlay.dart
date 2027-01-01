@@ -11,6 +11,7 @@ class DragVisual {
     required this.delta,
     required this.size,
     required this.fanOffset,
+    this.cardOffsets,
   });
 
   final List<PlayingCard> cards;
@@ -18,6 +19,18 @@ class DragVisual {
   final Offset delta;
   final CardSize size;
   final double fanOffset;
+  final List<double>? cardOffsets;
+
+  double offsetFor(int index) {
+    final offsets = cardOffsets;
+    if (offsets != null && index < offsets.length) return offsets[index];
+    return index * fanOffset;
+  }
+
+  double get stackSpan {
+    if (cards.isEmpty) return size.height;
+    return offsetFor(cards.length - 1) + size.height;
+  }
 
   DragVisual copyWith({Offset? delta}) => DragVisual(
     cards: cards,
@@ -25,11 +38,19 @@ class DragVisual {
     delta: delta ?? this.delta,
     size: size,
     fanOffset: fanOffset,
+    cardOffsets: cardOffsets,
   );
 }
 
 class DragController extends ChangeNotifier {
   DragVisual? visual;
+  var holdScroll = false;
+
+  void setHoldScroll(bool next) {
+    if (holdScroll == next) return;
+    holdScroll = next;
+    notifyListeners();
+  }
 
   void setVisual(DragVisual? next) {
     visual = next;
@@ -44,33 +65,73 @@ class DragController extends ChangeNotifier {
   }
 }
 
-class DragOverlay extends StatelessWidget {
+class DragOverlay extends StatefulWidget {
   const DragOverlay({super.key, required this.controller});
   final DragController controller;
 
   @override
+  State<DragOverlay> createState() => _DragOverlayState();
+}
+
+class _DragOverlayState extends State<DragOverlay> {
+  final _key = GlobalKey();
+
+  Offset _toLocal(Offset global) {
+    final box = _key.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize || !box.attached) return global;
+    return box.globalToLocal(global);
+  }
+
+  @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: controller,
+      listenable: widget.controller,
       builder: (context, _) {
-        final visual = controller.visual;
-        if (visual == null) return const SizedBox.shrink();
-        return IgnorePointer(
-          child: Stack(
-            children: [
-              for (var i = 0; i < visual.cards.length; i++)
-                Positioned(
-                  left: visual.origin.dx + visual.delta.dx,
-                  top:
-                      visual.origin.dy + visual.delta.dy + i * visual.fanOffset,
-                  child: CardView(card: visual.cards[i], size: visual.size),
-                ),
-            ],
+        final visual = widget.controller.visual;
+        if (visual == null) {
+          return SizedBox.expand(key: _key);
+        }
+        final origin = _toLocal(visual.origin);
+        final now = _toLocal(visual.origin + visual.delta);
+        final delta = now - origin;
+        return SizedBox.expand(
+          key: _key,
+          child: IgnorePointer(
+            child: Stack(
+              children: [
+                for (var i = 0; i < visual.cards.length; i++)
+                  Positioned(
+                    left: origin.dx + delta.dx,
+                    top: origin.dy + delta.dy + visual.offsetFor(i),
+                    child: CardView(card: visual.cards[i], size: visual.size),
+                  ),
+              ],
+            ),
           ),
         );
       },
     );
   }
+}
+
+Rect globalAabb(RenderBox box, Rect local) {
+  final corners = [
+    box.localToGlobal(local.topLeft),
+    box.localToGlobal(local.topRight),
+    box.localToGlobal(local.bottomLeft),
+    box.localToGlobal(local.bottomRight),
+  ];
+  var left = corners.first.dx;
+  var top = corners.first.dy;
+  var right = left;
+  var bottom = top;
+  for (final corner in corners.skip(1)) {
+    if (corner.dx < left) left = corner.dx;
+    if (corner.dy < top) top = corner.dy;
+    if (corner.dx > right) right = corner.dx;
+    if (corner.dy > bottom) bottom = corner.dy;
+  }
+  return Rect.fromLTRB(left, top, right, bottom);
 }
 
 class HitRegistry {
@@ -88,8 +149,7 @@ class HitRegistry {
 
   Rect? _rect(RenderBox box) {
     if (!box.hasSize || !box.attached) return null;
-    final origin = box.localToGlobal(Offset.zero);
-    return (origin & box.size).inflate(dropSlop);
+    return globalAabb(box, Offset.zero & box.size).inflate(dropSlop);
   }
 
   PileRef? hitTest(Offset global) {
@@ -126,9 +186,19 @@ class HitRegistry {
   }
 
   Offset? origin(PileRef pile) {
+    return toGlobal(pile, Offset.zero);
+  }
+
+  Offset? toGlobal(PileRef pile, Offset local) {
     final box = _boxes[pile];
     if (box == null || !box.hasSize || !box.attached) return null;
-    return box.localToGlobal(Offset.zero);
+    return box.localToGlobal(local);
+  }
+
+  RenderBox? boxOf(PileRef pile) {
+    final box = _boxes[pile];
+    if (box == null || !box.hasSize || !box.attached) return null;
+    return box;
   }
 
   Size? size(PileRef pile) {

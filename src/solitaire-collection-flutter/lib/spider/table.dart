@@ -1,14 +1,15 @@
-/// Spider table: Variant layout and Hint/Finish on the shared shell.
+/// Spider table: landscape Variant layout and Hint/Finish.
 library;
 
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
-import '../shared/ui/board_metrics.dart';
 import '../shared/ui/card_view.dart';
+import '../shared/ui/landscape/board_metrics.dart';
+import '../shared/ui/landscape/table_shell.dart';
+import '../shared/ui/landscape/viewport.dart';
 import '../shared/ui/table_hint.dart';
-import '../shared/ui/table_shell.dart';
 import '../shared/variant.dart';
 import 'deal.dart';
 import 'debug_log.dart';
@@ -28,6 +29,7 @@ class SpiderTable extends StatefulWidget {
     this.playEnabled = true,
     this.finishing = false,
     this.fastFinish = false,
+    this.leftHanded = false,
     this.debug = false,
   });
 
@@ -38,6 +40,7 @@ class SpiderTable extends StatefulWidget {
   final bool playEnabled;
   final bool finishing;
   final bool fastFinish;
+  final bool leftHanded;
   final bool debug;
 
   static const finishFlight = tableFinishFlight;
@@ -123,6 +126,11 @@ class SpiderTableState extends State<SpiderTable> {
     widget.onAction(GameMetaAction(action));
   }
 
+  int? _moveIndex(PileRef pile, int? cardIndex) {
+    if (cardIndex == null || pile.area != PileArea.tableau) return cardIndex;
+    return tableauMoveIndex(getPile(_state, pile), cardIndex);
+  }
+
   void _onHint() {
     setState(() => _hint.onHint(() => hintCycle(_state)));
   }
@@ -149,44 +157,48 @@ class SpiderTableState extends State<SpiderTable> {
           ].join('\n')
         : null;
 
-    return TableShell(
-      felt: spiderFelt,
-      columns: _state.tableau.length,
-      tableau: _state.tableau,
-      cardsOn: (pile) => getPile(_state, pile),
-      selectedIds: selected,
-      canUndo: widget.meta.past.isNotEmpty,
-      hintEnabled: !hintEmpty,
-      playEnabled: widget.playEnabled,
-      finishing: widget.finishing,
-      fastFinish: widget.fastFinish,
-      ghostPlay: _hint.ghostPlay,
-      flightPlay: _flightPlay,
-      debugText: debugText,
-      onHint: _onHint,
-      onUndo: () {
-        setState(() => _cancelGhost());
-        widget.onAction(const UndoMetaAction());
-      },
-      onNewGame: () {
-        setState(() => _cancelGhost());
-        widget.onRequestNewGame();
-      },
-      onStart: () {
-        setState(() => _cancelGhost());
-        widget.onStart();
-      },
-      onTap: (pile, i) => _dispatch(TapAction(pile, i)),
-      onAutoMove: (pile, i) => _dispatch(AutoMoveAction(pile, i)),
-      onDrop: (onto, from, i) =>
-          _dispatch(DropAction(onto, from: from, cardIndex: i)),
-      onGhostComplete: _onGhostComplete,
-      onFlightComplete: _onFlightComplete,
-      topRow: (args) => _TopRow(
-        state: _state,
-        metrics: args.metrics,
-        card: args.card,
-        onDeal: () => _dispatch(const DealAction()),
+    return LandscapeViewport(
+      child: TableShell(
+        felt: spiderFelt,
+        columns: _state.tableau.length,
+        tableau: _state.tableau,
+        cardsOn: (pile) => getPile(_state, pile),
+        selectedIds: selected,
+        canUndo: widget.meta.past.isNotEmpty,
+        hintEnabled: !hintEmpty,
+        playEnabled: widget.playEnabled,
+        finishing: widget.finishing,
+        fastFinish: widget.fastFinish,
+        leftHanded: widget.leftHanded,
+        ghostPlay: _hint.ghostPlay,
+        flightPlay: _flightPlay,
+        debugText: debugText,
+        onHint: _onHint,
+        onUndo: () {
+          setState(() => _cancelGhost());
+          widget.onAction(const UndoMetaAction());
+        },
+        onNewGame: () {
+          setState(() => _cancelGhost());
+          widget.onRequestNewGame();
+        },
+        onStart: () {
+          setState(() => _cancelGhost());
+          widget.onStart();
+        },
+        onTap: (pile, i) => _dispatch(TapAction(pile, _moveIndex(pile, i))),
+        onAutoMove: (pile, i) =>
+            _dispatch(AutoMoveAction(pile, _moveIndex(pile, i))),
+        onDrop: (onto, from, i) => _dispatch(
+          DropAction(onto, from: from, cardIndex: _moveIndex(from, i)),
+        ),
+        onGhostComplete: _onGhostComplete,
+        onFlightComplete: _onFlightComplete,
+        topRow: (args) => _TopRow(
+          state: _state,
+          metrics: args.metrics,
+          onDeal: () => _dispatch(const DealAction()),
+        ),
       ),
     );
   }
@@ -196,20 +208,21 @@ class _TopRow extends StatelessWidget {
   const _TopRow({
     required this.state,
     required this.metrics,
-    required this.card,
     required this.onDeal,
   });
 
   final GameState state;
   final BoardMetrics metrics;
-  final CardSize card;
   final VoidCallback onDeal;
 
   @override
   Widget build(BuildContext context) {
-    final stockStep = (metrics.cardW * 0.12).clamp(3.0, 10.0);
+    final card = CardSize(metrics.topCardW, metrics.topCardH);
+    final stockCard = CardSize(metrics.stockCardW, metrics.stockCardH);
+    final stockStep = (metrics.stockCardW * 0.12).clamp(3.0, 10.0);
     final dealsLeft = state.stock.length ~/ spiderDealSize;
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (var i = 0; i < spiderCompletedCount; i++) ...[
           if (i > 0) SizedBox(width: metrics.gap),
@@ -223,10 +236,11 @@ class _TopRow extends StatelessWidget {
           onTap: onDeal,
           child: SizedBox(
             width:
-                metrics.cardW + stockStep * (dealsLeft > 0 ? dealsLeft - 1 : 0),
-            height: metrics.cardH,
+                metrics.stockCardW +
+                stockStep * (dealsLeft > 0 ? dealsLeft - 1 : 0),
+            height: metrics.stockCardH,
             child: dealsLeft == 0
-                ? CardView(size: card)
+                ? CardView(size: stockCard)
                 : Stack(
                     children: [
                       for (var i = 0; i < dealsLeft; i++)
@@ -239,7 +253,7 @@ class _TopRow extends StatelessWidget {
                               rank: 1,
                               faceUp: false,
                             ),
-                            size: card,
+                            size: stockCard,
                           ),
                         ),
                     ],

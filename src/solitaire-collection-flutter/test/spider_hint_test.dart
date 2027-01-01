@@ -330,6 +330,36 @@ void main() {
     expect(cycle.length, greaterThan(1));
   });
 
+  test(
+    'Hint moves mismatched cards from a stack to an empty pile before a single card',
+    () {
+      final state = board(
+        suitCount: SuitCount.four,
+        tableau: [
+          [c('clubs', 9, id: '9c'), c('hearts', 8, id: '8h')],
+          [
+            c('spades', 10, id: '10s'),
+            c('diamonds', 9, id: '9d'),
+            c('diamonds', 8, id: '8d'),
+            c('diamonds', 7, id: '7d'),
+          ],
+          [],
+          for (var i = 3; i < 10; i++) [c('spades', 13, id: 'k$i')],
+        ],
+      );
+      final cycle = hintCycle(state);
+      expect(cycle, isNotEmpty);
+      expect(
+        cycle.first,
+        HintPlay(
+          from: PileRef.tableau(1),
+          cardIndex: 1,
+          onto: PileRef.tableau(2),
+        ),
+      );
+    },
+  );
+
   test('Hint moves a King to an empty pile before other cards', () {
     final state = board(
       tableau: [

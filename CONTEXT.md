@@ -53,7 +53,7 @@ The Spider page on the Collection screen, for starting a Spider Game.
 _Avoid_: Start screen, home screen, home, menu, title screen
 
 **Settings**:
-The screen reached from a Variant start that holds options for the next deal. Shared options are Fast Finish and Debug. Klondike adds Draw-three, Left-handed, Waste on left, and Suit order. Spider adds 1-suit, 2-suit, and 4-suit. Not on the table.
+The screen reached from a Variant start that holds options for the next deal. Shared options are Fast Finish, Left-handed, and Debug. Left-handed puts Hint, Undo, New Game, and Start on the left of the screen; Klondike Left-handed also puts Stock and Waste on the left. Klondike adds Draw-three, Waste on left, and Suit order. Spider adds 1-suit, 2-suit, and 4-suit. Not on the table.
 _Avoid_: options, preferences, settings menu
 
 **Draw-one**:
@@ -81,7 +81,7 @@ A double-tap or double-click that sends a card or run to the play Hint would sho
 _Avoid_: hint, autocomplete, auto-complete
 
 **Hint**:
-A table-chrome control that previews a legal play from face-up cards without making it. Spider Hint shows new Tableau plays and hides the reverse of the last play while that card still sits. Spider Hint shows a play that finishes a King-to-Ace run first. Spider Hint also skips a same-suit run already sitting on its parent when the destination is another card of that same rank, unless that play finishes a King-to-Ace run. When no ordinary Hint remains and Stock cannot deal, Hint shows a same-suit hop that grows a longer suit sequence, so a useful drag does not leave the table looking stalled. When Hint looks at plays onto an empty Tableau pile, it shows a King first. If Stock can deal and every remaining play is a mixed-suit shuffle that does not uncover, finish a run, or build in suit, Hint stops so the player can ask for more cards. If every remaining play would repeat a seen face-up table, Hint stops.
+A table-chrome control that previews a legal play from face-up cards without making it. Spider Hint shows new Tableau plays and hides the reverse of the last play while that card still sits. Spider Hint shows a play that finishes a King-to-Ace run first. Spider Hint also skips a same-suit run already sitting on its parent when the destination is another card of that same rank, unless that play finishes a King-to-Ace run. When no ordinary Hint remains and Stock cannot deal, Hint shows a same-suit hop that grows a longer suit sequence, so a useful drag does not leave the table looking stalled. When Hint looks at plays onto an empty Tableau pile, it shows a King first, then a mismatched run from a stack before a single card. If Stock can deal and every remaining play is a mixed-suit shuffle that does not uncover, finish a run, or build in suit, Hint stops so the player can ask for more cards. If every remaining play would repeat a seen face-up table, Hint stops.
 _Avoid_: auto-move, autocomplete, tip, suggest
 
 **Finish**:

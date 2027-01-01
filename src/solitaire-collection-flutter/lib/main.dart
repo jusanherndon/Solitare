@@ -23,6 +23,7 @@ import 'spider/history.dart' as spider;
 import 'spider/rules.dart' as spider_rules;
 import 'spider/table.dart';
 import 'spider/winning_deal.dart' as spider_winning;
+import 'shared/ui/landscape/viewport.dart';
 import 'ui/chrome/chrome_nav.dart';
 import 'ui/chrome/collection_screen.dart';
 import 'ui/chrome/chrome.dart';
@@ -683,32 +684,35 @@ class _CollectionSessionState extends State<CollectionSession> {
       child: Stack(
         children: [
           if (showTable && _playingSpider && spiderTable != null)
-            Stack(
-              children: [
-                SpiderTable(
-                  meta: spiderTable,
-                  playEnabled: _screen == _Screen.table,
-                  finishing: _screen == _Screen.finishing,
-                  fastFinish: _fastFinish,
-                  debug: _debug,
-                  onAction: _onSpiderAction,
-                  onStart: () {
-                    final m = _spiderTable;
-                    if (m == null) return;
-                    unawaited(_persistSpider(m));
-                    setState(() {
-                      _confirm = false;
-                      _collectionPage = 1;
-                      _screen = _Screen.collection;
-                    });
-                  },
-                  onRequestNewGame: () =>
-                      _requestDeal(fromPool: false, wouldDiscard: true),
-                ),
-                if (_screen == _Screen.finish) FinishOverlay(nav: nav),
-                if (_screen == _Screen.win) WinOverlay(nav: nav),
-                if (_screen == _Screen.loss) LossOverlay(nav: nav),
-              ],
+            LandscapeViewport(
+              child: Stack(
+                children: [
+                  SpiderTable(
+                    meta: spiderTable,
+                    playEnabled: _screen == _Screen.table,
+                    finishing: _screen == _Screen.finishing,
+                    fastFinish: _fastFinish,
+                    leftHanded: _leftHanded,
+                    debug: _debug,
+                    onAction: _onSpiderAction,
+                    onStart: () {
+                      final m = _spiderTable;
+                      if (m == null) return;
+                      unawaited(_persistSpider(m));
+                      setState(() {
+                        _confirm = false;
+                        _collectionPage = 1;
+                        _screen = _Screen.collection;
+                      });
+                    },
+                    onRequestNewGame: () =>
+                        _requestDeal(fromPool: false, wouldDiscard: true),
+                  ),
+                  if (_screen == _Screen.finish) FinishOverlay(nav: nav),
+                  if (_screen == _Screen.win) WinOverlay(nav: nav),
+                  if (_screen == _Screen.loss) LossOverlay(nav: nav),
+                ],
+              ),
             ),
           if (showTable && !_playingSpider && table != null)
             Stack(

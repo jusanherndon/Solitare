@@ -134,14 +134,17 @@ GameState applyDrop(
   int? cardIndex,
 ]) {
   final next = _Board(state);
+  final resolvedIndex = from != null && from.area == PileArea.tableau
+      ? tableauMoveIndex(getPile(state, from), cardIndex ?? 0)
+      : cardIndex;
   if (from != null) {
-    next.selection = Selection(from: from, cardIndex: cardIndex ?? 0);
+    next.selection = Selection(from: from, cardIndex: resolvedIndex ?? 0);
   }
   return applyTableDrop(
     state: state,
     onto: onto,
     from: from,
-    cardIndex: cardIndex,
+    cardIndex: resolvedIndex,
     selection: next.selection,
     withSelection: (sel) {
       next.selection = sel;
@@ -171,7 +174,8 @@ GameState applySelect(GameState state, PileRef pile, int? cardIndex) {
   if (cards.isEmpty) {
     return state.copyWith(selection: null);
   }
-  final idx = cardIndex ?? cards.length - 1;
+  final raw = cardIndex ?? cards.length - 1;
+  final idx = tableauMoveIndex(cards, raw);
   if (idx < 0 || idx >= cards.length || !cards[idx].faceUp) return state;
   if (!tableauRunIsLegal(cards, idx)) return state;
   return state.copyWith(
@@ -183,7 +187,8 @@ GameState applyAutoMove(GameState state, PileRef from, int? cardIndex) {
   final cards = from.area == PileArea.tableau
       ? getPile(state, from)
       : const <PlayingCard>[];
-  final idx = cardIndex ?? (cards.isEmpty ? -1 : cards.length - 1);
+  final raw = cardIndex ?? (cards.isEmpty ? -1 : cards.length - 1);
+  final idx = cards.isEmpty ? raw : tableauMoveIndex(cards, raw);
   return applyTableAutoMove(
     state: state,
     allowedSource: from.area == PileArea.tableau,
@@ -200,7 +205,10 @@ GameState applyTap(GameState state, PileRef pile, int? cardIndex) {
   final cards = pile.area == PileArea.tableau
       ? getPile(state, pile)
       : const <PlayingCard>[];
-  final idx = cardIndex ?? (cards.isEmpty ? -1 : cards.length - 1);
+  final raw = cardIndex ?? (cards.isEmpty ? -1 : cards.length - 1);
+  final idx = pile.area == PileArea.tableau && cards.isNotEmpty
+      ? tableauMoveIndex(cards, raw)
+      : raw;
   return applyTableTap(
     stockTap: pile.area == PileArea.stock,
     onStock: () => dealStock(state),

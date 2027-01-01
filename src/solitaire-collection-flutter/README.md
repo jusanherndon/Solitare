@@ -26,7 +26,7 @@ iOS needs **macOS and Xcode**. This tree has no iOS plugins, so CocoaPods is not
 
 First launch: the **Collection screen** on the **Klondike** start page. After that the app opens on the last Variant that was played. Swipe or tap the page dots to move between **Klondike** and **Spider**. **New Game**, **Winning deal**, **Settings**, and **About** appear on each Variant start page. **New Game** deals a Game. Klondike **Winning deal** uses a shipped pool. Spider **Winning deal** uses a shipped pool for **1-suit** and **2-suit**. **4-suit** still deals from a seed the same way as **New Game** until a 4-suit pool ships. **Resume** appears after you leave an unfinished Game via **Start**. Each Variant keeps its own unfinished Game. Win/loss end the Game (no Resume). New Game confirms when it would discard an unfinished Game. Spider Settings choose **1-suit**, **2-suit**, or **4-suit**. **2-suit** uses Spades and Hearts. Version **0.1.0**.
 
-Cards are still placeholder faces/backs; About already credits Fomin/Atlas. Portrait and landscape both put Foundations on the left and Stock/Waste on the right; **Left-handed** in Settings restores that pair on the left. **Waste on left** puts Waste to the left of Stock in both layouts.
+Cards are still placeholder faces/backs; About already credits Fomin/Atlas. Portrait and landscape both put Foundations on the left and Stock/Waste on the right; **Left-handed** in Settings restores that pair on the left and puts Hint, Undo, New Game, and Start on the left of the screen. **Waste on left** puts Waste to the left of Stock in both layouts.
 
 ## Analyze / format / test
 

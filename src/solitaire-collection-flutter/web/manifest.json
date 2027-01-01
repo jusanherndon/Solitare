@@ -6,7 +6,7 @@
     "background_color": "#1F6B45",
     "theme_color": "#1F6B45",
     "description": "Solitaire Collection",
-    "orientation": "portrait-primary",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {
