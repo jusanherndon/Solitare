@@ -3,18 +3,22 @@ library;
 
 import 'package:flutter/widgets.dart';
 
+enum VariantOrientation { portrait, landscape }
+
 class VariantInfo {
   const VariantInfo({
     required this.id,
     required this.title,
     required this.felt,
     required this.playable,
+    required this.orientation,
   });
 
   final String id;
   final String title;
   final Color felt;
   final bool playable;
+  final VariantOrientation orientation;
 }
 
 const klondikeVariantId = 'klondike';
@@ -29,12 +33,14 @@ const collectionVariants = [
     title: 'Klondike',
     felt: klondikeFelt,
     playable: true,
+    orientation: VariantOrientation.portrait,
   ),
   VariantInfo(
     id: spiderVariantId,
     title: 'Spider',
     felt: spiderFelt,
     playable: true,
+    orientation: VariantOrientation.landscape,
   ),
 ];
 

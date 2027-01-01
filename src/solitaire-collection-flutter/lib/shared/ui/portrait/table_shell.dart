@@ -1,42 +1,23 @@
-/// Shared table: metrics, Tableau, dock, drag, Hint ghost, Finish flight.
+/// Portrait table: metrics, Tableau, dock, drag, Hint ghost, Finish flight.
 library;
 
 import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
-import '../cards.dart';
-import '../pile_ref.dart';
+import '../../cards.dart';
+import '../../pile_ref.dart';
+import '../card_view.dart';
+import '../drag_overlay.dart';
+import '../interactive_pile.dart';
+import '../table_play.dart';
 import 'board_metrics.dart';
-import 'card_view.dart';
-import 'drag_overlay.dart';
-import 'interactive_pile.dart';
+
+export '../table_play.dart';
 
 const tableDockReserve = 100.0;
 const _dockH = 88.0;
 const _menuReserve = 40.0;
-
-const tableFinishFlight = Duration(milliseconds: 650);
-const tableFastFinishFlight = Duration(milliseconds: 325);
-
-class TableHintPlay {
-  const TableHintPlay({
-    required this.from,
-    required this.cardIndex,
-    required this.onto,
-  });
-
-  final PileRef from;
-  final int cardIndex;
-  final PileRef onto;
-}
-
-class TableFinishPlay {
-  const TableFinishPlay({required this.from, required this.onto});
-
-  final PileRef from;
-  final PileRef onto;
-}
 
 class TableTopRowArgs {
   const TableTopRowArgs({
@@ -78,13 +59,13 @@ Offset defaultTableCardOrigin(
   BoardMetrics metrics,
   HitRegistry hits,
 ) {
-  final base = hits.origin(pile) ?? Offset.zero;
   if (pile.area == 'tableau') {
     final box = hits.size(pile);
     final dx = box == null ? 0.0 : (box.width - metrics.cardW) / 2;
-    return base + Offset(dx, cardIndex * metrics.fan);
+    return hits.toGlobal(pile, Offset(dx, cardIndex * metrics.fan)) ??
+        Offset.zero;
   }
-  return base;
+  return hits.origin(pile) ?? Offset.zero;
 }
 
 class TableShell extends StatefulWidget {
@@ -150,6 +131,7 @@ class TableShell extends StatefulWidget {
 class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
   final hits = HitRegistry();
   final drag = DragController();
+  final _overlayKey = GlobalKey();
   late final AnimationController _ghost;
   late final AnimationController _flight;
   var _menuOpen = false;
@@ -158,6 +140,12 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
       widget.fastFinish ? tableFastFinishFlight : tableFinishFlight;
 
   TableCardOrigin get _origin => widget.cardOrigin ?? defaultTableCardOrigin;
+
+  Offset _overlayLocal(Offset global) {
+    final box = _overlayKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize || !box.attached) return global;
+    return box.globalToLocal(global);
+  }
 
   @override
   void initState() {
@@ -214,11 +202,7 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
   }
 
   bool _tableauReachesDock(BoardMetrics metrics, Size size) {
-    final tableauTop =
-        metrics.insets.top +
-        8 +
-        metrics.cardH +
-        (metrics.landscape ? 12.0 : 16.0);
+    final tableauTop = metrics.insets.top + 8 + metrics.cardH + 16.0;
     final dockTop = size.height - metrics.insets.bottom - 4 - _dockH;
     for (final pile in widget.tableau) {
       final n = pile.length;
@@ -238,11 +222,7 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
       if (pile.length > longest) longest = pile.length;
     }
     if (longest <= 1) return metrics.fan;
-    final tableauTop =
-        metrics.insets.top +
-        8 +
-        metrics.cardH +
-        (metrics.landscape ? 12.0 : 16.0);
+    final tableauTop = metrics.insets.top + 8 + metrics.cardH + 16.0;
     final bottomReserve =
         metrics.insets.bottom +
         12 +
@@ -299,6 +279,7 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
       child: ColoredBox(
         color: widget.felt,
         child: Stack(
+          key: _overlayKey,
           children: [
             Padding(
               padding: EdgeInsets.fromLTRB(
@@ -327,7 +308,7 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
                           onDrop: widget.onDrop,
                         ),
                       ),
-                      SizedBox(height: metrics.landscape ? 12 : 16),
+                      const SizedBox(height: 16),
                       Expanded(
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -379,11 +360,15 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
                 animation: _ghost,
                 builder: (context, _) {
                   final t = Curves.easeInOut.transform(_ghost.value);
-                  final from = _origin(play.from, play.cardIndex, layout, hits);
+                  final from = _overlayLocal(
+                    _origin(play.from, play.cardIndex, layout, hits),
+                  );
                   final destIdx = play.onto.area == 'tableau'
                       ? widget.cardsOn(play.onto).length
                       : 0;
-                  final to = _origin(play.onto, destIdx, layout, hits);
+                  final to = _overlayLocal(
+                    _origin(play.onto, destIdx, layout, hits),
+                  );
                   final pos = Offset.lerp(from, to, t)!;
                   final cards = _ghostCards(play);
                   return IgnorePointer(
@@ -431,13 +416,12 @@ class _TableShellState extends State<TableShell> with TickerProviderStateMixin {
                   final t = Curves.easeInOut.transform(_flight.value);
                   final fromPile = widget.cardsOn(flight.from);
                   if (fromPile.isEmpty) return const SizedBox.shrink();
-                  final from = _origin(
-                    flight.from,
-                    fromPile.length - 1,
-                    layout,
-                    hits,
+                  final from = _overlayLocal(
+                    _origin(flight.from, fromPile.length - 1, layout, hits),
                   );
-                  final to = _origin(flight.onto, 0, layout, hits);
+                  final to = _overlayLocal(
+                    _origin(flight.onto, 0, layout, hits),
+                  );
                   final pos = Offset.lerp(from, to, t)!;
                   return IgnorePointer(
                     child: Stack(

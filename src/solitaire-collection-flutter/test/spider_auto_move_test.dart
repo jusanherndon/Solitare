@@ -26,6 +26,24 @@ void main() {
     expect(next.tableau[2], isEmpty);
   });
 
+  test('Auto-move from the top of a mixed stack plays the legal suffix', () {
+    final next = auto(
+      board(
+        tableau: [
+          [c('hearts', 9, id: '9h'), c('spades', 7, id: '7s')],
+          [c('hearts', 8, id: '8h')],
+          [],
+          for (var i = 3; i < 10; i++) [c('spades', 13, id: 'k$i')],
+        ],
+      ),
+      PileRef.tableau(0),
+      0,
+    );
+    expect(next.tableau[0].map((card) => card.rank), [9]);
+    expect(next.tableau[1].map((card) => card.rank), [8, 7]);
+    expect(next.tableau[2], isEmpty);
+  });
+
   test('Auto-move still uses an empty pile when no card pile fits', () {
     final next = auto(
       board(

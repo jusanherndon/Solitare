@@ -1,16 +1,16 @@
-/// Klondike table: Variant layout and Hint/Finish on the shared shell.
+/// Klondike table: portrait Variant layout and Hint/Finish.
 library;
 
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
-import '../shared/ui/board_metrics.dart';
 import '../shared/ui/card_view.dart';
 import '../shared/ui/drag_overlay.dart';
 import '../shared/ui/interactive_pile.dart';
+import '../shared/ui/portrait/board_metrics.dart';
+import '../shared/ui/portrait/table_shell.dart';
 import '../shared/ui/table_hint.dart';
-import '../shared/ui/table_shell.dart';
 import '../shared/variant.dart';
 import 'deal.dart';
 import 'debug_log.dart';

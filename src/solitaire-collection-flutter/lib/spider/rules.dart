@@ -163,6 +163,20 @@ bool hasTableauMove(GameState state) {
   return false;
 }
 
+/// A grab at the top of the face-up stack plays the same-suit suffix.
+int tableauMoveIndex(List<PlayingCard> pile, int cardIndex) {
+  if (cardIndex < 0 || cardIndex >= pile.length) return cardIndex;
+  if (tableauRunIsLegal(pile, cardIndex)) return cardIndex;
+  var firstUp = 0;
+  while (firstUp < pile.length && !pile[firstUp].faceUp) {
+    firstUp++;
+  }
+  if (firstUp >= pile.length || cardIndex > firstUp) return cardIndex;
+  final n = sameSuitSuffixLength(pile);
+  if (n <= 0) return cardIndex;
+  return pile.length - n;
+}
+
 /// Face-up same-suit descending suffix length.
 int sameSuitSuffixLength(List<PlayingCard> pile) {
   if (pile.isEmpty || !pile.last.faceUp) return 0;

@@ -71,6 +71,19 @@ bool _completesRun(GameState state, HintPlay play) {
   return completedRunAt([...state.tableau[play.onto.index], ...moving]);
 }
 
+/// A face-up run sitting on a different suit. Moving it to an empty pile
+/// frees the parent card, which matters more than parking a single card.
+bool _mismatchedRunFromStack(GameState state, HintPlay play) {
+  if (play.cardIndex == 0) return false;
+  final pile = state.tableau[play.from.index];
+  if (play.cardIndex >= pile.length) return false;
+  final parent = pile[play.cardIndex - 1];
+  final moving = pile[play.cardIndex];
+  if (!parent.faceUp) return false;
+  if (parent.suit == moving.suit) return false;
+  return _moving(state, play.from, play.cardIndex).length > 1;
+}
+
 int _rank(GameState state, HintPlay play) {
   if (_completesRun(state, play)) return 0;
   if (_sameSuitBuild(state, play) && _uncovers(state, play)) return 1;
@@ -79,9 +92,10 @@ int _rank(GameState state, HintPlay play) {
   if (state.tableau[play.onto.index].isEmpty) {
     final moving = _playCard(state, play);
     if (moving?.rank == 13) return 4;
-    return 5;
+    if (_mismatchedRunFromStack(state, play)) return 5;
+    return 6;
   }
-  return 6;
+  return 7;
 }
 
 PlayingCard? _playCard(GameState state, HintPlay play) =>
@@ -121,6 +135,15 @@ List<HintPlay> legalHintPlays(GameState state) {
   plays.sort((a, b) {
     final rank = _rank(state, a).compareTo(_rank(state, b));
     if (rank != 0) return rank;
+    if (_mismatchedRunFromStack(state, a) &&
+        _mismatchedRunFromStack(state, b)) {
+      final longer = _moving(
+        state,
+        b.from,
+        b.cardIndex,
+      ).length.compareTo(_moving(state, a.from, a.cardIndex).length);
+      if (longer != 0) return longer;
+    }
     final fromCmp = a.from.index.compareTo(b.from.index);
     if (fromCmp != 0) return fromCmp;
     return a.onto.index.compareTo(b.onto.index);
