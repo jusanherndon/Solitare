@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 
@@ -17,6 +19,8 @@ class InteractivePile extends StatefulWidget {
     required this.size,
     this.emptyLabel,
     this.fanOffset = 0,
+    this.downFanOffset,
+    this.cardTops,
     required this.onTap,
     required this.onAutoMove,
     required this.onDrop,
@@ -33,6 +37,8 @@ class InteractivePile extends StatefulWidget {
   final CardSize size;
   final String? emptyLabel;
   final double fanOffset;
+  final double? downFanOffset;
+  final List<double>? cardTops;
   final void Function(PileRef pile, int? cardIndex) onTap;
   final void Function(PileRef pile, int? cardIndex) onAutoMove;
   final void Function(PileRef onto, PileRef from, int cardIndex) onDrop;
@@ -57,6 +63,7 @@ class _InteractivePileState extends State<InteractivePile> {
   @override
   void dispose() {
     _unbindPointer();
+    widget.drag.setHoldScroll(false);
     widget.hits.register(widget.pile, null);
     super.dispose();
   }
@@ -66,13 +73,58 @@ class _InteractivePileState extends State<InteractivePile> {
     widget.hits.register(widget.pile, box);
   }
 
+  double get _downFan => widget.downFanOffset ?? widget.fanOffset;
+
+  double _gapAfter(int index) {
+    final tops = widget.cardTops;
+    if (tops != null && index + 1 < tops.length) {
+      return tops[index + 1] - tops[index];
+    }
+    return widget.cards[index].faceUp ? widget.fanOffset : _downFan;
+  }
+
+  double _cardTop(int index) {
+    final tops = widget.cardTops;
+    if (tops != null && index < tops.length) return tops[index];
+    var top = 0.0;
+    for (var i = 0; i < index; i++) {
+      top += _gapAfter(i);
+    }
+    return top;
+  }
+
+  int _readableTailStart() {
+    final cards = widget.cards;
+    final tops = widget.cardTops;
+    if (tops == null || cards.length < 2) return 0;
+    for (var i = 0; i < cards.length - 1; i++) {
+      if (tops[i + 1] - tops[i] + 0.1 >= widget.fanOffset) return i;
+    }
+    return cards.length - 1;
+  }
+
+  int _firstFaceUpIndex() {
+    final cards = widget.cards;
+    for (var i = 0; i < cards.length; i++) {
+      if (cards[i].faceUp) return i;
+    }
+    return cards.isEmpty ? 0 : cards.length - 1;
+  }
+
   int _pickIndex(double localY) {
     final cards = widget.cards;
     if (cards.isEmpty) return 0;
     if (widget.wasteFan) return cards.length - 1;
     final fan = widget.fanOffset;
     if (fan <= 0) return cards.length - 1;
-    var idx = (localY / fan).floor().clamp(0, cards.length - 1);
+    final tailStart = _readableTailStart();
+    if (tailStart > 0 && localY < _cardTop(tailStart)) {
+      return _firstFaceUpIndex();
+    }
+    var idx = 0;
+    for (var i = 0; i < cards.length; i++) {
+      if (localY >= _cardTop(i)) idx = i;
+    }
     while (idx < cards.length - 1 && !cards[idx].faceUp) {
       idx++;
     }
@@ -91,6 +143,11 @@ class _InteractivePileState extends State<InteractivePile> {
     final n = _wasteFanCount();
     if (n <= 1) return pileOrigin;
     return pileOrigin + Offset(_wasteFanX() * (n - 1), 0);
+  }
+
+  Offset _toGlobal(RenderBox? box, Offset local, Offset fallback) {
+    if (box == null || !box.hasSize || !box.attached) return fallback;
+    return box.localToGlobal(local);
   }
 
   void _fireTapOrDouble(int cardIndex) {
@@ -135,8 +192,11 @@ class _InteractivePileState extends State<InteractivePile> {
     final fan = widget.fanOffset;
     final cards = widget.cards;
     if (fan > 0) {
-      return (widget.size.height + fan * (cards.isEmpty ? 0 : cards.length - 1))
-          .clamp(widget.size.height, double.infinity);
+      if (cards.isEmpty) return widget.size.height;
+      return (_cardTop(cards.length - 1) + widget.size.height).clamp(
+        widget.size.height,
+        double.infinity,
+      );
     }
     return widget.size.height;
   }
@@ -164,16 +224,15 @@ class _InteractivePileState extends State<InteractivePile> {
 
   void _onDown(Offset global, Offset local) {
     final box = _key.currentContext?.findRenderObject() as RenderBox?;
-    final origin = box?.localToGlobal(Offset.zero) ?? global - local;
     final boxSize = box?.size ?? Size(_stackWidth(), _stackHeight());
     final cardLocal = _cardLocal(local, boxSize);
-    final pileOrigin = widget.expandHitBox
-        ? origin + Offset((boxSize.width - _stackWidth()) / 2, 0)
-        : origin;
+    final localPile = widget.expandHitBox
+        ? Offset((boxSize.width - _stackWidth()) / 2, 0)
+        : Offset.zero;
     _gesture = _Gesture(
       start: global,
       cardIndex: _pickIndex(cardLocal.dy),
-      pileOrigin: _topOrigin(pileOrigin),
+      pileOrigin: _toGlobal(box, _topOrigin(localPile), global - local),
       canDrag: _onCards(cardLocal),
     );
   }
@@ -190,16 +249,24 @@ class _InteractivePileState extends State<InteractivePile> {
           ? cards.sublist(g.cardIndex)
           : (cards.isEmpty ? const <PlayingCard>[] : [cards.last]);
       if (lifted.isEmpty) return;
-      final originY =
-          g.pileOrigin.dy +
-          (widget.fanOffset > 0 ? g.cardIndex * widget.fanOffset : 0);
+      final box = _key.currentContext?.findRenderObject() as RenderBox?;
+      final localPile = widget.expandHitBox && box != null
+          ? Offset((box.size.width - _stackWidth()) / 2, 0)
+          : Offset.zero;
+      final localCard =
+          _topOrigin(localPile) +
+          Offset(0, widget.fanOffset > 0 ? _cardTop(g.cardIndex) : 0);
       widget.drag.setVisual(
         DragVisual(
           cards: lifted,
-          origin: Offset(g.pileOrigin.dx, originY),
+          origin: _toGlobal(box, localCard, g.pileOrigin),
           delta: delta,
           size: widget.size,
           fanOffset: widget.fanOffset,
+          cardOffsets: [
+            for (var i = 0; i < lifted.length; i++)
+              _cardTop(g.cardIndex + i) - _cardTop(g.cardIndex),
+          ],
         ),
       );
       setState(() {});
@@ -214,6 +281,7 @@ class _InteractivePileState extends State<InteractivePile> {
     final visual = widget.drag.visual;
     _gesture = null;
     widget.drag.setVisual(null);
+    widget.drag.setHoldScroll(false);
     if (mounted && g?.dragging == true) setState(() {});
     if (g == null) return;
 
@@ -221,12 +289,27 @@ class _InteractivePileState extends State<InteractivePile> {
       var target = widget.hits.hitTest(global);
       if (target == null && visual != null) {
         final fan = visual.fanOffset;
-        final cardRect = Rect.fromLTWH(
-          visual.origin.dx + visual.delta.dx,
-          visual.origin.dy + visual.delta.dy,
-          visual.size.width,
-          visual.size.height + fan * (visual.cards.length - 1),
-        );
+        final box = _key.currentContext?.findRenderObject() as RenderBox?;
+        final localSize = Size(visual.size.width, visual.stackSpan);
+        late final Rect cardRect;
+        if (box != null && box.hasSize && box.attached) {
+          final localPile = widget.expandHitBox
+              ? Offset((box.size.width - _stackWidth()) / 2, 0)
+              : Offset.zero;
+          final localCard =
+              _topOrigin(localPile) +
+              Offset(0, fan > 0 ? _cardTop(g.cardIndex) : 0);
+          cardRect = globalAabb(box, localCard & localSize).shift(
+            (visual.origin + visual.delta) - box.localToGlobal(localCard),
+          );
+        } else {
+          cardRect = Rect.fromLTWH(
+            visual.origin.dx + visual.delta.dx,
+            visual.origin.dy + visual.delta.dy,
+            localSize.width,
+            localSize.height,
+          );
+        }
         target = widget.hits.hitTestRect(cardRect);
       }
       if (target != null && !target.sameAs(widget.pile)) {
@@ -270,7 +353,7 @@ class _InteractivePileState extends State<InteractivePile> {
                 else
                   for (var i = 0; i < cards.length; i++)
                     Positioned(
-                      top: i * fan,
+                      top: _cardTop(i),
                       left: 0,
                       child: Opacity(
                         opacity:
@@ -336,7 +419,7 @@ class _InteractivePileState extends State<InteractivePile> {
             builder: (context, constraints) {
               return SizedBox(
                 width: constraints.maxWidth,
-                height: constraints.maxHeight,
+                height: math.max(constraints.maxHeight, height),
                 child: Align(alignment: Alignment.topCenter, child: stack),
               );
             },
@@ -349,6 +432,7 @@ class _InteractivePileState extends State<InteractivePile> {
       onPointerDown: (e) {
         _bindPointer(e.pointer);
         _onDown(e.position, e.localPosition);
+        if (_gesture?.canDrag == true) widget.drag.setHoldScroll(true);
       },
       child: child,
     );

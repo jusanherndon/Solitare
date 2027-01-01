@@ -1,6 +1,7 @@
 /// Klondike reducer.
 library;
 
+import '../shared/table_reduce.dart';
 import 'deal.dart';
 import 'hint.dart';
 import 'rules.dart';
@@ -170,24 +171,32 @@ GameState applyDrop(
   if (from != null) {
     next.selection = Selection(from: from, cardIndex: cardIndex ?? 0);
   }
-  final sel = next.selection;
-  if (sel == null) return state;
-  if (sel.from.sameAs(onto)) {
-    next.selection = null;
-    return next.freeze();
-  }
-  final moving = _takeSelection(next, sel);
-  if (moving == null || !_canDrop(moving, onto, next)) {
-    next.selection = null;
-    return next.freeze();
-  }
-  _removeSelection(next, sel, moving.length);
-  final dest = [...next.pileOf(onto)];
-  dest.addAll([for (final c in moving) c.copyWith(faceUp: true)]);
-  next.setPile(onto, dest);
-  next.selection = null;
-  next.won = isWin(next.foundations);
-  return next.freeze();
+  return applyTableDrop(
+    state: state,
+    onto: onto,
+    from: from,
+    cardIndex: cardIndex,
+    selection: next.selection,
+    withSelection: (sel) {
+      next.selection = sel;
+      return next.freeze();
+    },
+    take: (sel) => _takeSelection(next, sel),
+    canDrop: (moving, dest) => _canDrop(moving, dest, next),
+    cancel: () {
+      next.selection = null;
+      return next.freeze();
+    },
+    move: (sel, moving, dest) {
+      _removeSelection(next, sel, moving.length);
+      final pile = [...next.pileOf(dest)];
+      pile.addAll([for (final c in moving) c.copyWith(faceUp: true)]);
+      next.setPile(dest, pile);
+      next.selection = null;
+      next.won = isWin(next.foundations);
+      return next.freeze();
+    },
+  );
 }
 
 GameState applySelect(GameState state, PileRef pile, int? cardIndex) {
@@ -210,46 +219,40 @@ GameState applySelect(GameState state, PileRef pile, int? cardIndex) {
 }
 
 GameState applyAutoMove(GameState state, PileRef from, int? cardIndex) {
-  if (from.area == PileArea.stock) return state;
   final cards = getPile(state, from);
-  if (cards.isEmpty) {
-    return state.copyWith(selection: null);
-  }
-
-  late final int idx;
-  if (from.area == PileArea.waste || from.area == PileArea.foundation) {
-    idx = cards.length - 1;
-  } else {
-    idx = cardIndex ?? cards.length - 1;
-    if (idx < 0 || idx >= cards.length || !cards[idx].faceUp) {
-      return state.copyWith(selection: null);
-    }
-    if (!tableauRunIsLegal(cards, idx)) {
-      return state.copyWith(selection: null);
-    }
-  }
-
-  final play = autoMoveHintPlay(state, from, idx);
-  if (play == null) {
-    return state.copyWith(selection: null);
-  }
-  return applyDrop(state, play.onto, from, idx);
+  final wasteOrFoundation =
+      from.area == PileArea.waste || from.area == PileArea.foundation;
+  final idx = wasteOrFoundation
+      ? cards.length - 1
+      : cardIndex ?? cards.length - 1;
+  return applyTableAutoMove(
+    state: state,
+    allowedSource: from.area != PileArea.stock,
+    cards: cards,
+    cardIndex: idx,
+    legalRun: wasteOrFoundation || tableauRunIsLegal(cards, idx),
+    clearSelection: () => state.copyWith(selection: null),
+    findPlay: () => autoMoveHintPlay(state, from, idx),
+    drop: (play) => applyDrop(state, play.onto, from, idx),
+  );
 }
 
 GameState applyTap(GameState state, PileRef pile, int? cardIndex) {
-  if (pile.area == PileArea.stock) return reduce(state, const DrawAction());
-  if (state.selection != null && state.selection!.from.sameAs(pile)) {
-    final cards = getPile(state, pile);
-    final idx = pile.area == PileArea.waste || pile.area == PileArea.foundation
-        ? cards.length - 1
-        : cardIndex ?? cards.length - 1;
-    if (idx == state.selection!.cardIndex) {
-      return state.copyWith(selection: null);
-    }
-    return applySelect(state, pile, cardIndex);
-  }
-  if (state.selection != null) return applyDrop(state, pile);
-  return applySelect(state, pile, cardIndex);
+  final cards = getPile(state, pile);
+  final idx = pile.area == PileArea.waste || pile.area == PileArea.foundation
+      ? (cards.isEmpty ? -1 : cards.length - 1)
+      : cardIndex ?? (cards.isEmpty ? -1 : cards.length - 1);
+  return applyTableTap(
+    stockTap: pile.area == PileArea.stock,
+    onStock: () => reduce(state, const DrawAction()),
+    hasSelection: state.selection != null,
+    selectionOnSamePile: state.selection?.from.sameAs(pile) ?? false,
+    retapSameCard: state.selection != null && idx == state.selection!.cardIndex,
+    clearSelection: () => state.copyWith(selection: null),
+    reselect: () => applySelect(state, pile, cardIndex),
+    drop: () => applyDrop(state, pile),
+    select: () => applySelect(state, pile, cardIndex),
+  );
 }
 
 GameState draw(GameState state) {
@@ -324,13 +327,7 @@ bool stockOrWasteCanPlay(GameState state) {
 }
 
 Set<String> selectedCardIds(GameState state) {
-  final ids = <String>{};
   final sel = state.selection;
-  if (sel == null) return ids;
-  final cards = _takeSelection(_Board(state), sel);
-  if (cards == null) return ids;
-  for (final c in cards) {
-    ids.add(c.id);
-  }
-  return ids;
+  if (sel == null) return {};
+  return selectedCardIdsFrom(_takeSelection(_Board(state), sel));
 }

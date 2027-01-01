@@ -59,15 +59,16 @@ class CardView extends StatelessWidget {
     final pad = math.max(3.0, width * 0.05);
     final inner = math.max(8.0, width - pad * 2);
     final innerH = math.max(8.0, height - pad * 2);
+    // Floors match Klondike at 52 dp and shrink with narrower Spider cards.
+    final floorScale = math.min(1.0, width / 52.0);
     var cornerRank = math.min(
       (inner * 0.7).roundToDouble(),
-      math.max(22.0, (width * 0.42).roundToDouble()),
+      math.max(22.0 * floorScale, (width * 0.42).roundToDouble()),
     );
-    // Ten-column Spider cards sit near 38 dp; keep both suit pips readable.
-    final compact = width < 44;
-    var cornerSuit = compact
-        ? math.max(15.0, (cornerRank * 0.62).roundToDouble())
-        : math.max(11.0, (cornerRank * 0.45).roundToDouble());
+    var cornerSuit = math.max(
+      11.0 * floorScale,
+      (cornerRank * 0.45).roundToDouble(),
+    );
     final needed = cornerRank + cornerSuit + 2;
     if (needed > innerH) {
       final fit = innerH / needed;
@@ -133,9 +134,9 @@ class CardView extends StatelessWidget {
         : const Color(0xFF1A1A1A);
     final rank = rankLabel[card!.rank] ?? '?';
     final glyph = suitGlyph[card!.suit] ?? '';
-    final center = compact
-        ? math.max(20.0, math.min(inner * 0.62, height * 0.38)).roundToDouble()
-        : math.max(16.0, math.min(inner * 0.48, height * 0.28)).roundToDouble();
+    final center = math
+        .max(16.0 * floorScale, math.min(inner * 0.48, height * 0.28))
+        .roundToDouble();
 
     return Container(
       width: width,

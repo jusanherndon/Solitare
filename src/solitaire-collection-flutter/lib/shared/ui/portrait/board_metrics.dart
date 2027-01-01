@@ -1,4 +1,4 @@
-/// Board sizing — phone fills the screen.
+/// Portrait board sizing — phone fills the screen.
 library;
 
 import 'dart:math' as math;
@@ -26,7 +26,6 @@ class BoardMetrics {
   const BoardMetrics({
     required this.width,
     required this.height,
-    required this.landscape,
     required this.uiScale,
     required this.boardMax,
     required this.gap,
@@ -42,7 +41,6 @@ class BoardMetrics {
 
   final double width;
   final double height;
-  final bool landscape;
   final double uiScale;
   final double boardMax;
   final double gap;
@@ -54,6 +52,22 @@ class BoardMetrics {
   final double fan;
   final Insets insets;
   final bool touch;
+
+  BoardMetrics withFan(double fan) => BoardMetrics(
+    width: width,
+    height: height,
+    uiScale: uiScale,
+    boardMax: boardMax,
+    gap: gap,
+    pad: pad,
+    cardW: cardW,
+    cardH: cardH,
+    topCardW: topCardW,
+    topCardH: topCardH,
+    fan: fan,
+    insets: insets,
+    touch: touch,
+  );
 }
 
 bool coarsePointer() {
@@ -81,10 +95,9 @@ BoardMetrics computeBoardMetrics({
     left: padding.left,
     right: padding.right,
   );
-  final landscape = width > height;
   final short = math.min(width, height);
 
-  final fanRatio = landscape ? (touch ? 0.3 : 0.34) : (touch ? 0.45 : 0.36);
+  final fanRatio = touch ? 0.45 : 0.36;
   final minCard = touch ? 36.0 : 32.0;
   final maxCard = touch
       ? 128.0
@@ -101,7 +114,7 @@ BoardMetrics computeBoardMetrics({
       8 +
       12 +
       10 +
-      (landscape ? 12 : 16) +
+      16 +
       (touch ? 16 : 12);
 
   final availW = math.max(
@@ -151,7 +164,6 @@ BoardMetrics computeBoardMetrics({
   return BoardMetrics(
     width: width,
     height: height,
-    landscape: landscape,
     uiScale: uiScale,
     boardMax: boardMax,
     gap: gap,
